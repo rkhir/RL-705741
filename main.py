@@ -14,7 +14,7 @@ exp_params["NUM_EPISODES"] = 10
 # Configurable Window Parameters
 window_params = {}
 window_params["BLOCK_SIZE"] = 80
-window_params["BLOCK_HEIGHT"] = 15
+window_params["BLOCK_HEIGHT"] = 8
 window_params["AGENT_BLOCK_START"] = (5, window_params["BLOCK_HEIGHT"])
 window_params["WORLD_SEED"] = 1
 

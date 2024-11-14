@@ -31,16 +31,19 @@ class World_Sprites():
         pg.display.update()	
 
     def update_world(self):  #, agent_x_pos, agent_y_pos
+        
+        # TODO:  Update Agent Position Here
 
+        # Update Vehicle Position
         for vehicle in self.vehicle_group:
             vehicle.update_pos()
 
+        # TODO: Update Score Here
+
+
+        # Render New Positions
         self.draw_groups()
 
-
-        # for agent in self.agent_group:
-        #     agent.update_post()
-        
 
     def draw_groups(self):
         self.highway_group.draw(self.SCREEN)
@@ -121,14 +124,13 @@ class MovingVehicle(pg.sprite.Sprite):
         self.WINDOW_WIDTH = window_params["WINDOW_WIDTH"]
         self.WINDOW_HEIGHT = window_params["WINDOW_HEIGHT"]
 
-
-
         # Set Image
         if self.images is None:
             self.load_shared_images(window_params["BLOCK_SIZE"])
 
         self.car_type = car_type % len(self.images['right'])
 
+        # TODO: Decide on which lanes are left/right, need scheme (or random)
         direction = random.choice(['left', 'right'])
         self.image = self.images[direction][self.car_type]
         self.rect = self.image.get_rect()
@@ -145,8 +147,10 @@ class MovingVehicle(pg.sprite.Sprite):
         # Set Velocity
         if direction == 'left':
             self.velocity = -random.randint(1, 10) 
+        elif direction == 'right':
+            self.velocity = random.randint(1, 10)
         else:
-            self.velocity = random.randint(1, 10)   
+            raise Exception("Velocity Direction Invalid for Moving Vehicle")
 
 
     def update_pos(self):
