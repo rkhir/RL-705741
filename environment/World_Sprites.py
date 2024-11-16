@@ -1,8 +1,17 @@
-import pygame as pg
-
 import random
 
-from Utillity.Image_Util import load_image
+import pygame as pg
+
+from Utillity.Image_Util import load_image, set_rect_pos
+
+# Color Definitions
+BLACK = (0, 0, 0)
+WHITE = (255, 255, 255)
+BLUE = (0, 0, 255)
+GREEN = (0, 255, 0)
+
+STATUS_COLOR = (50, 50, 50)
+TEXT_COLOR = (255, 255, 255)
 
 class World_Sprites():
 
@@ -14,6 +23,18 @@ class World_Sprites():
         self.WINDOW_HEIGHT = window_params["WINDOW_HEIGHT"]
 
         self.SCREEN = SCREEN
+
+        self.status_height = window_params["BLOCK_SIZE"]
+
+        self.game_surface = pg.Surface((window_params["WINDOW_WIDTH"], 
+							            window_params["WINDOW_HEIGHT"]))
+
+
+        # self.SCREEN.blit(self.status_surface, (0, 0))
+        self.SCREEN.blit(self.game_surface, (0, self.status_height))
+
+		# self.game_surface = pg.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
+		# self.status_surface = pg.Surface((WINDOW_WIDTH, self.status_height))
 
         # Sprite Groups
         self.agent_group = pg.sprite.Group()
@@ -46,15 +67,22 @@ class World_Sprites():
 
 
     def draw_groups(self):
-        self.highway_group.draw(self.SCREEN)
-        self.vehicle_group.draw(self.SCREEN)
-        self.agent_group.draw(self.SCREEN)
+        
+        self.game_surface.fill(WHITE)
+
+        self.highway_group.draw(self.game_surface)
+        self.vehicle_group.draw(self.game_surface)
+        self.agent_group.draw(self.game_surface)
+
+        self.SCREEN.blit(self.game_surface, (0, self.status_height))
+
+        pg.display.update()
 
     def initialize_agent(self):
  
         agent_start_pos = self.window_params["AGENT_BLOCK_START"]
 
-        x_pos = agent_start_pos[0] * self.BLOCK_SIZE 
+        x_pos = agent_start_pos[0] * self.BLOCK_SIZE
         y_pos = agent_start_pos[1] * self.BLOCK_SIZE
 
         agent = Agent_Block(x_pos, y_pos, self.window_params["BLOCK_SIZE"])
@@ -64,19 +92,14 @@ class World_Sprites():
 
 
     def initialize_highway(self):
-
-        for x_block_pos in range(0, self.window_params["BLOCK_WIDTH"]):
-            for y_block_pos in range(0, self.window_params["BLOCK_HEIGHT"]+1):
-
-                x_pos = x_block_pos * self.BLOCK_SIZE 
-                y_pos = y_block_pos * self.BLOCK_SIZE 
-
+        for x_pos in range(0, self.window_params["WINDOW_WIDTH"], self.BLOCK_SIZE):
+            for y_pos in range(0, self.window_params["WINDOW_HEIGHT"], self.BLOCK_SIZE):
                 highway_block = Highway_Block(x_pos, y_pos, self.BLOCK_SIZE)
                 self.highway_group.add(highway_block)
 
     def initialize_vehicles(self):
-        for y_block_pos in range(2, self.window_params["BLOCK_HEIGHT"]):
-            vehicle_block = MovingVehicle(y_block_pos, self.window_params, car_type=0)
+        for y_pos in range(self.BLOCK_SIZE, self.window_params["WINDOW_HEIGHT"]-self.BLOCK_SIZE*2, self.BLOCK_SIZE):
+            vehicle_block = MovingVehicle(y_pos, self.window_params, car_type=0)
             self.vehicle_group.add(vehicle_block)
 
 
@@ -89,10 +112,10 @@ class Agent_Block(pg.sprite.Sprite):
         self.image = load_image('player.png').convert_alpha()
         self.image = pg.transform.scale(self.image, (BLOCK_SIZE, BLOCK_SIZE))
         self.rect = self.image.get_rect()
-        self.rect.center = (x_pos, y_pos)
+        set_rect_pos(self.rect, x_pos, y_pos)
 
     def update_pos(self, x_pos, y_pos):
-        self.rect.center = (x_pos, y_pos)
+        set_rect_pos(self.rect, x_pos, y_pos)
 
 
 class Highway_Block(pg.sprite.Sprite):
@@ -103,17 +126,21 @@ class Highway_Block(pg.sprite.Sprite):
 
         self.image = load_image('highway_block.png').convert_alpha()
         self.image = pg.transform.scale(self.image, (BLOCK_SIZE, BLOCK_SIZE))
+
         self.rect = self.image.get_rect()
-        self.rect.center = (x_pos, y_pos)
+
+        set_rect_pos(self.rect, x_pos, y_pos)
 
 
+# TODO: Better seeding
 class MovingVehicle(pg.sprite.Sprite):
 
     images = None
 
-    def __init__(self, y_block_pos, window_params, car_type=0):
+    def __init__(self, y_pos, window_params, car_type=0):
         
-        random.seed(y_block_pos) # Figure a better way to seed
+        self.y_pos = y_pos
+        random.seed(y_pos) # Figure a better way to seed
 
         super().__init__()
         
@@ -137,18 +164,17 @@ class MovingVehicle(pg.sprite.Sprite):
 
         # Set Positions
         self.x_block_pos = random.randint(0, self.BLOCK_WIDTH)        
-        self.y_block_pos = y_block_pos
+        self.y_block_pos = y_pos // self.BLOCK_SIZE
 
-        self.x_pos = self.x_block_pos  * self.BLOCK_SIZE
-        self.y_pos = self.y_block_pos * self.BLOCK_SIZE
-
-        self.rect.center = (self.x_pos, self.y_pos)
+        self.x_pos = self.x_block_pos * self.BLOCK_SIZE
+        
+        set_rect_pos(self.rect, self.x_block_pos*self.BLOCK_SIZE, self.y_block_pos*self.BLOCK_SIZE)
 
         # Set Velocity
         if direction == 'left':
-            self.velocity = -random.randint(1, 10) 
+            self.velocity = -random.randint(1, 20) 
         elif direction == 'right':
-            self.velocity = random.randint(1, 10)
+            self.velocity = random.randint(1, 20)
         else:
             raise Exception("Velocity Direction Invalid for Moving Vehicle")
 
@@ -164,8 +190,7 @@ class MovingVehicle(pg.sprite.Sprite):
             self.x_pos = self.x_pos + self.velocity
             self.x_block_pos = self.x_pos // self.BLOCK_SIZE
         
-
-        self.rect.center = (self.x_block_pos*self.BLOCK_SIZE, self.y_block_pos*self.BLOCK_SIZE)   # *self.BLOCK_HEIGHT
+        set_rect_pos(self.rect, self.x_block_pos*self.BLOCK_SIZE, self.y_block_pos*self.BLOCK_SIZE)
 
     # Class Methods
     @classmethod
