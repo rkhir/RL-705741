@@ -5,10 +5,8 @@ from typing import Tuple, List
 
 import pygame as pg
 
-
 from Environment.World_Sprites import World_Sprites
 from Utillity.Image_Util import load_image
-
 
 # Color Definitions
 BLACK = (0, 0, 0)

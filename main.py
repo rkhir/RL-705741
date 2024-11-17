@@ -2,7 +2,8 @@ import sys
 import random
 
 import pygame as pg
-from Games import Player_Controlled as pc
+from Agents.Player import Player
+from Games import Agent_Trainer as at
 
 agent_type = "manual_control"
 
@@ -25,12 +26,10 @@ window_params["WINDOW_WIDTH"] = window_params["BLOCK_WIDTH"] * window_params["BL
 WHITE = (255, 255, 255)
 
 def main():
-	
 	pg.init()
 	if agent_type == "manual_control": 
-		pc.train_agent(exp_params, window_params)
-
-
+		agent = Player()
+		at.train_agent(agent, exp_params, window_params)
 
 if __name__ == "__main__":
     main()
