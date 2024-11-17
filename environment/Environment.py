@@ -57,19 +57,19 @@ class Highway_Environment:
 
 	def execute_action(self, action):
 		
-		# print("Action {}".format(action))
-			
 		# Get Current State
-
 		world = self.world_sprites
 		agent = world.agent
 		agent_block_pos = agent.get_block_pos()
 
-		print(agent_block_pos)
+		print("Agent Position: {}".format(agent_block_pos))
 
+		# Add Action Values to Position
 		action_values = self.actions[action]
-		new_agent_block_pos = [agent_block_pos[0] + action_values[0], agent_block_pos[1] + action_values[1]]
+		new_agent_block_pos = [agent_block_pos[0] + action_values[0], 
+						       agent_block_pos[1] + action_values[1]]
 
+		# TODO: Clean this up
 		if new_agent_block_pos[0] < 0:
 			new_agent_block_pos[0] = 0
 		if new_agent_block_pos[1] < 0:
@@ -79,107 +79,50 @@ class Highway_Environment:
 		if new_agent_block_pos[1] >= self.BLOCK_HEIGHT-2:
 			new_agent_block_pos[1] = self.BLOCK_HEIGHT-2
 
-		if new_agent_block_pos[1] == self.goal_y:
-			game_end = True
-			self.win = True
-			return game_end
-
 		self.update_sprite_locations(new_agent_block_pos)
 		collision = self.world_sprites.check_collisions()
-
 		if collision:
 			game_end = True
+			reward = -30
+		elif new_agent_block_pos[1] == self.goal_y:
+			game_end = True
+			self.win = True
+			reward = 30
 		else:
 			game_end = False
+			reward = -1
 
-		return game_end
+		new_state_index = self.get_state_index(new_agent_block_pos)
 
-		# # Use the agent's ac
-		#tion to determine the next state and reward #
-		# # Note: 'Stay Put' = 0, 'Up' = 0, 'Right' = 1, 'Down' = 2, 'Left' = 3 #
-		# current_state = self.get_state_index(self.expl_x, self.expl_y, self.expl_z)
-		# new_state = current_state
-		# reward = 0
-		# game_end = False
+		return new_state_index, reward, game_end
 
-		# # if in terminal states, stay in terminal states
-		# if (current_state in self.win) or (current_state in self.loss):
-		# 	new_state = current_state
-		# 	reward = 0
-		# 	game_end = True
+	# If we keep block X and Y less than than, then state-transition
+	# becomes alot easier. There is still an enormous amount of states
+	# in a 9x9 grid.
+	def get_state_index(self, agent_block_pos):
+		
+		state_index_str = ""
+		for vehicle in self.world_sprites.vehicle_group:
+			block_x_pos = vehicle.get_block_pos()[0]
+			state_index_str = state_index_str + str(block_x_pos)
 
-		# else:
-		# 	temp_x = self.expl_x
-		# 	temp_y = self.expl_y
-		# 	temp_z = self.expl_z
+		agent_x_str = str(agent_block_pos[0])
+		# if agent_block_pos[0] < 10:
+		# 	agent_x_str = "0" + agent_x_str
 
-		# 	# determine a potential next state
-		# 	if action == 0:  # action is 'N'
-		# 		if temp_y == 0:
-		# 			temp_y = 0
-		# 		else:
-		# 			temp_y = temp_y - 1
+		agent_y_str = str(agent_block_pos[1])
+		# if agent_block_pos[1] < 10:
+		# 	agent_y_str = "0" + agent_y_str
 
-		# 	elif action == 1:  # action is 'E'
-		# 		if temp_x == 7:
-		# 			temp_x = 7
-		# 		else:
-		# 			temp_x = temp_x + 1
+		state_index_str = state_index_str + agent_x_str + agent_y_str
 
-		# 	elif action == 2:  # action is 'S'
-		# 		if temp_y == 7:
-		# 			temp_y = 7
-		# 		else:
-		# 			temp_y = temp_y + 1
+		try:
+			state_index = int(state_index_str)
+		except:
+			print("State Index {} is invalid".format(state_index_str))
+			quit()
 
-		# 	else:  # action is 'W'
-		# 		if temp_x == 0:
-		# 			temp_x = 0
-		# 		else:
-		# 			temp_x = temp_x - 1
-
-		# 	# recalculate the new state
-		# 	new_state = self.get_state_index(temp_x, temp_y, temp_z)
-
-		# 	# check to see if coins can be picked up
-		# 	if new_state in self.coins:
-		# 		temp_z = 1  # shift to second level grid space
-		# 		new_state = self.get_state_index(temp_x, temp_y, temp_z)
-		# 		reward = 15
-		# 		game_end = False
-
-		# 	elif new_state in self.mount:
-		# 		temp_x = self.expl_x
-		# 		temp_y = self.expl_y
-		# 		temp_z = self.expl_z
-		# 		new_state = self.get_state_index(temp_x, temp_y, temp_z)
-		# 		reward = -1
-		# 		game_end = False
-
-		# 	elif new_state in self.loss:      # you lose
-		# 		reward = -30
-		# 		game_end = True
-
-		# 	elif new_state in self.win:     # you won
-		# 		reward = 30
-		# 		game_end = True
-
-		# 	else:
-		# 		reward = -1
-		# 		game_end = False
-
-		# 	self.expl_x = temp_x
-		# 	self.expl_y = temp_y
-		# 	self.expl_z = temp_z
-
-		# return new_state, reward, game_end
-
-
-	def get_state_index(self, x, y, z):
-		x_idx = x
-		y_idx = 8 * y
-		z_idx = 64 * z
-		return x_idx + y_idx + z_idx   # ranges from 0 to 127
+		return state_index
 
 
 	def check_collisions(self):

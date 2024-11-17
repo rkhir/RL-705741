@@ -23,18 +23,21 @@ class World_Sprites():
         self.WINDOW_HEIGHT = window_params["WINDOW_HEIGHT"]
 
         self.SCREEN = SCREEN
-
         self.status_height = window_params["BLOCK_SIZE"]
 
+        # Variable Declarations
+        self.score = 0
+        self.font = pg.font.Font(None, 36)
+
+        # Initialize Surfaces
         self.game_surface = pg.Surface((window_params["WINDOW_WIDTH"], 
 							            window_params["WINDOW_HEIGHT"]))
 
+        self.status_surface = pg.Surface((window_params["WINDOW_WIDTH"], self.BLOCK_SIZE))
 
-        # self.SCREEN.blit(self.status_surface, (0, 0))
+        self.SCREEN.blit(self.status_surface, (0, 0))
         self.SCREEN.blit(self.game_surface, (0, self.status_height))
 
-		# self.game_surface = pg.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
-		# self.status_surface = pg.Surface((WINDOW_WIDTH, self.status_height))
 
         # Sprite Groups
         self.agent_group = pg.sprite.Group()
@@ -74,10 +77,21 @@ class World_Sprites():
         self.highway_group.draw(self.game_surface)
         self.vehicle_group.draw(self.game_surface)
         self.agent_group.draw(self.game_surface)
+        self.draw_status_bar()
 
+        self.SCREEN.blit(self.status_surface, (0, 0))
         self.SCREEN.blit(self.game_surface, (0, self.status_height))
 
         pg.display.update()
+
+    def draw_status_bar(self):
+        self.status_surface.fill((50, 50, 50))
+
+        score_text = f"Score: {self.score}"
+        score_surface = self.font.render(score_text, True, (255, 255, 255))
+        score_rect = score_surface.get_rect(midleft=(10, self.status_height/2))
+        self.status_surface.blit(score_surface, score_rect)
+        
 
     def initialize_agent(self):
  
@@ -102,7 +116,8 @@ class World_Sprites():
         for y_pos in range(self.BLOCK_SIZE, self.window_params["WINDOW_HEIGHT"]-self.BLOCK_SIZE*2, self.BLOCK_SIZE):
             vehicle_block = MovingVehicle(y_pos, self.window_params, car_type=0)
             self.vehicle_group.add(vehicle_block)
-
+        self.num_vehicles = len(self.vehicle_group)
+    
     def check_collisions(self):
         if pg.sprite.spritecollide(self.agent, self.vehicle_group, False):
             print(f"Collision!{self.agent.get_block_pos()}")
@@ -147,9 +162,12 @@ class Highway_Block(pg.sprite.Sprite):
 class MovingVehicle(pg.sprite.Sprite):
 
     images = None
+    num_vehicles = 0
 
     def __init__(self, y_pos, window_params, car_type=0):
         
+        self.vehicle_number = self.increment_vehicle_number()
+    
         self.y_pos = y_pos
         random.seed(y_pos) # Figure a better way to seed
 
@@ -178,7 +196,10 @@ class MovingVehicle(pg.sprite.Sprite):
         self.y_block_pos = y_pos // self.BLOCK_SIZE
 
         self.x_pos = self.x_block_pos * self.BLOCK_SIZE
-        
+        if self.x_block_pos < 0:
+            print("Stop")
+    
+
         set_rect_pos(self.rect, self.x_block_pos*self.BLOCK_SIZE, self.y_block_pos*self.BLOCK_SIZE)
 
         # Set Velocity
@@ -191,17 +212,24 @@ class MovingVehicle(pg.sprite.Sprite):
 
 
     def update_pos(self):
-        if self.x_pos > self.WINDOW_WIDTH - self.BLOCK_SIZE:
+        
+        # Apply Velocity
+        self.x_pos = self.x_pos + self.velocity
+        self.x_block_pos = self.x_pos // self.BLOCK_SIZE
+        
+        # Check if out of bounds
+        if self.x_pos > self.WINDOW_WIDTH:
             self.x_pos = 0
             self.x_block_pos = 0
         elif self.x_pos < 0:
-            self.x_pos = self.WINDOW_WIDTH - self.BLOCK_SIZE
-            self.x_block_pos = self.BLOCK_WIDTH - 1
-        else:
-            self.x_pos = self.x_pos + self.velocity
-            self.x_block_pos = self.x_pos // self.BLOCK_SIZE
-        
+            self.x_pos = self.WINDOW_WIDTH
+            self.x_block_pos = self.BLOCK_WIDTH
+
+        # Update Position
         set_rect_pos(self.rect, self.x_block_pos*self.BLOCK_SIZE, self.y_block_pos*self.BLOCK_SIZE)
+    
+    def get_block_pos(self):
+        return (self.x_block_pos, self.y_block_pos)
 
     # Class Methods
     @classmethod
@@ -221,6 +249,10 @@ class MovingVehicle(pg.sprite.Sprite):
 			}
 
 
+    @classmethod
+    def increment_vehicle_number(cls):
+        cls.num_vehicles += 1
+        return cls.num_vehicles
 
 
 # def draw_status_bar(self):
