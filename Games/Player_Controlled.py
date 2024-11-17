@@ -8,13 +8,9 @@ def train_agent(exp_params, window_params):
 
 	environment = Highway_Environment(window_params)
 	
-
 	for episode_number in range(0, exp_params["NUM_EPISODES"]):
 
-		environment, trajectory_path = generate_episode(environment)
-		
-		final_state = trajectory_path[-1][0][0]
-
+		environment = generate_episode(environment)
 
 
 
@@ -22,16 +18,25 @@ def generate_episode(environment):
 
 	frame = 0
 	game_end = False
+
+	environment.reset()
+
 	while not game_end:
 		
-		# current_action = select_action()
-		environment.update_sprite_locations()
+		current_action = select_action()
+		game_end = environment.execute_action(current_action)
+		
+		
 		time.sleep(.05)
+
+		
 
 		# new_state, reward, game_end = environment.execute_action(current_action)
 
 		
 		frame = frame + 1
+
+	return environment
 
 def select_action():
 
@@ -43,13 +48,13 @@ def select_action():
 		if event.type == pg.QUIT:
 			return
 		elif event.type == pg.KEYDOWN:  
-			if event.key == pg.K_RIGHT:
+			if event.key == pg.K_UP:
 				current_action = 1
-			elif event.key == pg.K_LEFT:
+			elif event.key == pg.K_RIGHT:
 				current_action = 2
-			elif event.key == pg.K_UP:
-				current_action = 3
 			elif event.key == pg.K_DOWN:
+				current_action = 3
+			elif event.key == pg.K_LEFT:
 				current_action = 4
 
 	return current_action

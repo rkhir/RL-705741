@@ -51,9 +51,10 @@ class World_Sprites():
 
         pg.display.update()	
 
-    def update_world(self):  #, agent_x_pos, agent_y_pos
+    def update_world(self, agent_pos):  #, agent_x_pos, agent_y_pos
         
         # TODO:  Update Agent Position Here
+        self.agent.update_pos(agent_pos[0]*self.BLOCK_SIZE, agent_pos[1]*self.BLOCK_SIZE)
 
         # Update Vehicle Position
         for vehicle in self.vehicle_group:
@@ -102,13 +103,20 @@ class World_Sprites():
             vehicle_block = MovingVehicle(y_pos, self.window_params, car_type=0)
             self.vehicle_group.add(vehicle_block)
 
+    def check_collisions(self):
+        if pg.sprite.spritecollide(self.agent, self.vehicle_group, False):
+            print(f"Collision!{self.agent.get_block_pos()}")
+            return True
+        return False
+
 
 class Agent_Block(pg.sprite.Sprite):
 
     def __init__(self, x_pos, y_pos, BLOCK_SIZE):
 
         pg.sprite.Sprite.__init__(self)
-
+        
+        self.BLOCK_SIZE = BLOCK_SIZE
         self.image = load_image('player.png').convert_alpha()
         self.image = pg.transform.scale(self.image, (BLOCK_SIZE, BLOCK_SIZE))
         self.rect = self.image.get_rect()
@@ -116,6 +124,9 @@ class Agent_Block(pg.sprite.Sprite):
 
     def update_pos(self, x_pos, y_pos):
         set_rect_pos(self.rect, x_pos, y_pos)
+
+    def get_block_pos(self):
+        return (self.rect.centerx // self.BLOCK_SIZE, self.rect.centery // self.BLOCK_SIZE)
 
 
 class Highway_Block(pg.sprite.Sprite):
@@ -208,6 +219,9 @@ class MovingVehicle(pg.sprite.Sprite):
 					for i in range(1, 4)
 				]
 			}
+
+
+
 
 # def draw_status_bar(self):
 

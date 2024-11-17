@@ -2,7 +2,6 @@ import sys
 import random
 
 import pygame as pg
-import Environment.Environment as env
 from Games import Player_Controlled as pc
 
 agent_type = "manual_control"
@@ -18,7 +17,7 @@ window_params["BLOCK_HEIGHT"] = 10
 window_params["AGENT_BLOCK_START"] = (5, window_params["BLOCK_HEIGHT"]-2)
 window_params["WORLD_SEED"] = 1
 
-# Constants and calcualted window params
+# Constants and calculated window params
 window_params["BLOCK_WIDTH"] = 10
 window_params["WINDOW_HEIGHT"] = window_params["BLOCK_HEIGHT"] * window_params["BLOCK_SIZE"]
 window_params["WINDOW_WIDTH"] = window_params["BLOCK_WIDTH"] * window_params["BLOCK_SIZE"]
