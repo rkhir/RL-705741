@@ -1,0 +1,265 @@
+import random
+
+import pygame as pg
+
+from Utillity.Image_Util import load_image, set_rect_pos
+
+# Color Definitions
+BLACK = (0, 0, 0)
+WHITE = (255, 255, 255)
+BLUE = (0, 0, 255)
+GREEN = (0, 255, 0)
+
+STATUS_COLOR = (50, 50, 50)
+TEXT_COLOR = (255, 255, 255)
+
+class World_Sprites():
+
+    def __init__(self, window_params, SCREEN):
+
+        self.window_params = window_params
+        self.BLOCK_SIZE = window_params["BLOCK_SIZE"]
+        self.WINDOW_WIDTH = window_params["WINDOW_WIDTH"]
+        self.WINDOW_HEIGHT = window_params["WINDOW_HEIGHT"]
+
+        self.SCREEN = SCREEN
+        self.status_height = window_params["BLOCK_SIZE"]
+
+        # Variable Declarations
+        self.score = 0
+        self.font = pg.font.Font(None, 36)
+
+        # Initialize Surfaces
+        self.game_surface = pg.Surface((window_params["WINDOW_WIDTH"], 
+							            window_params["WINDOW_HEIGHT"]))
+
+        self.status_surface = pg.Surface((window_params["WINDOW_WIDTH"], self.BLOCK_SIZE))
+
+        self.SCREEN.blit(self.status_surface, (0, 0))
+        self.SCREEN.blit(self.game_surface, (0, self.status_height))
+
+
+        # Sprite Groups
+        self.agent_group = pg.sprite.Group()
+        self.highway_group = pg.sprite.Group()
+        self.vehicle_group = pg.sprite.Group()
+
+        # Fill groups with generated sprite objects
+        self.initialize_agent()
+        self.initialize_highway()
+        self.initialize_vehicles()
+
+        # Display Groups
+        self.draw_groups()
+
+        pg.display.update()	
+
+    def update_world(self, agent_pos):  #, agent_x_pos, agent_y_pos
+        
+        # TODO:  Update Agent Position Here
+        self.agent.update_pos(agent_pos[0]*self.BLOCK_SIZE, agent_pos[1]*self.BLOCK_SIZE)
+
+        # Update Vehicle Position
+        for vehicle in self.vehicle_group:
+            vehicle.update_pos()
+
+        # TODO: Update Score Here
+
+
+        # Render New Positions
+        self.draw_groups()
+
+
+    def draw_groups(self):
+        
+        self.game_surface.fill(WHITE)
+
+        self.highway_group.draw(self.game_surface)
+        self.vehicle_group.draw(self.game_surface)
+        self.agent_group.draw(self.game_surface)
+        self.draw_status_bar()
+
+        self.SCREEN.blit(self.status_surface, (0, 0))
+        self.SCREEN.blit(self.game_surface, (0, self.status_height))
+
+        pg.display.update()
+
+    def draw_status_bar(self):
+        self.status_surface.fill((50, 50, 50))
+
+        score_text = f"Score: {self.score}"
+        score_surface = self.font.render(score_text, True, (255, 255, 255))
+        score_rect = score_surface.get_rect(midleft=(10, self.status_height/2))
+        self.status_surface.blit(score_surface, score_rect)
+        
+
+    def initialize_agent(self):
+ 
+        agent_start_pos = self.window_params["AGENT_BLOCK_START"]
+
+        x_pos = agent_start_pos[0] * self.BLOCK_SIZE
+        y_pos = agent_start_pos[1] * self.BLOCK_SIZE
+
+        agent = Agent_Block(x_pos, y_pos, self.window_params["BLOCK_SIZE"])
+        
+        self.agent = agent
+        self.agent_group.add(agent)
+
+
+    def initialize_highway(self):
+        for x_pos in range(0, self.window_params["WINDOW_WIDTH"], self.BLOCK_SIZE):
+            for y_pos in range(0, self.window_params["WINDOW_HEIGHT"], self.BLOCK_SIZE):
+                highway_block = Highway_Block(x_pos, y_pos, self.BLOCK_SIZE)
+                self.highway_group.add(highway_block)
+
+    def initialize_vehicles(self):
+        for y_pos in range(self.BLOCK_SIZE, self.window_params["WINDOW_HEIGHT"]-self.BLOCK_SIZE*2, self.BLOCK_SIZE):
+            vehicle_block = MovingVehicle(y_pos, self.window_params, car_type=0)
+            self.vehicle_group.add(vehicle_block)
+        self.num_vehicles = len(self.vehicle_group)
+    
+    def check_collisions(self):
+        if pg.sprite.spritecollide(self.agent, self.vehicle_group, False):
+            print(f"Collision!{self.agent.get_block_pos()}")
+            return True
+        return False
+
+
+class Agent_Block(pg.sprite.Sprite):
+
+    def __init__(self, x_pos, y_pos, BLOCK_SIZE):
+
+        pg.sprite.Sprite.__init__(self)
+        
+        self.BLOCK_SIZE = BLOCK_SIZE
+        self.image = load_image('player.png').convert_alpha()
+        self.image = pg.transform.scale(self.image, (BLOCK_SIZE, BLOCK_SIZE))
+        self.rect = self.image.get_rect()
+        set_rect_pos(self.rect, x_pos, y_pos)
+
+    def update_pos(self, x_pos, y_pos):
+        set_rect_pos(self.rect, x_pos, y_pos)
+
+    def get_block_pos(self):
+        return (self.rect.centerx // self.BLOCK_SIZE, self.rect.centery // self.BLOCK_SIZE)
+
+
+class Highway_Block(pg.sprite.Sprite):
+
+    def __init__(self, x_pos, y_pos, BLOCK_SIZE):
+
+        pg.sprite.Sprite.__init__(self)
+
+        self.image = load_image('highway_block.png').convert_alpha()
+        self.image = pg.transform.scale(self.image, (BLOCK_SIZE, BLOCK_SIZE))
+
+        self.rect = self.image.get_rect()
+
+        set_rect_pos(self.rect, x_pos, y_pos)
+
+
+# TODO: Better seeding
+class MovingVehicle(pg.sprite.Sprite):
+
+    images = None
+    num_vehicles = 0
+
+    def __init__(self, y_pos, window_params, car_type=0):
+        
+        self.vehicle_number = self.increment_vehicle_number()
+    
+        self.y_pos = y_pos
+        random.seed(y_pos) # Figure a better way to seed
+
+        super().__init__()
+        
+        self.BLOCK_SIZE = window_params["BLOCK_SIZE"]
+        self.BLOCK_WIDTH = window_params["BLOCK_WIDTH"]
+        self.BLOCK_HEIGHT = window_params["BLOCK_HEIGHT"]
+        
+        self.WINDOW_WIDTH = window_params["WINDOW_WIDTH"]
+        self.WINDOW_HEIGHT = window_params["WINDOW_HEIGHT"]
+
+        # Set Image
+        if self.images is None:
+            self.load_shared_images(window_params["BLOCK_SIZE"])
+
+        self.car_type = car_type % len(self.images['right'])
+
+        # TODO: Decide on which lanes are left/right, need scheme (or random)
+        direction = random.choice(['left', 'right'])
+        self.image = self.images[direction][self.car_type]
+        self.rect = self.image.get_rect()
+
+        # Set Positions
+        self.x_block_pos = random.randint(0, self.BLOCK_WIDTH)        
+        self.y_block_pos = y_pos // self.BLOCK_SIZE
+
+        self.x_pos = self.x_block_pos * self.BLOCK_SIZE
+        if self.x_block_pos < 0:
+            print("Stop")
+    
+
+        set_rect_pos(self.rect, self.x_block_pos*self.BLOCK_SIZE, self.y_block_pos*self.BLOCK_SIZE)
+
+        # Set Velocity
+        if direction == 'left':
+            self.velocity = -random.randint(1, 20) 
+        elif direction == 'right':
+            self.velocity = random.randint(1, 20)
+        else:
+            raise Exception("Velocity Direction Invalid for Moving Vehicle")
+
+
+    def update_pos(self):
+        
+        # Apply Velocity
+        self.x_pos = self.x_pos + self.velocity
+        self.x_block_pos = self.x_pos // self.BLOCK_SIZE
+        
+        # Check if out of bounds
+        if self.x_pos > self.WINDOW_WIDTH:
+            self.x_pos = 0
+            self.x_block_pos = 0
+        elif self.x_pos < 0:
+            self.x_pos = self.WINDOW_WIDTH
+            self.x_block_pos = self.BLOCK_WIDTH
+
+        # Update Position
+        set_rect_pos(self.rect, self.x_block_pos*self.BLOCK_SIZE, self.y_block_pos*self.BLOCK_SIZE)
+    
+    def get_block_pos(self):
+        return (self.x_block_pos, self.y_block_pos)
+
+    # Class Methods
+    @classmethod
+    def load_shared_images(cls, BLOCK_SIZE):
+        if cls.images is None:
+            cls.images = {
+				'right': [
+					pg.transform.scale(load_image(f'car{i}.png').convert_alpha(),
+									   (BLOCK_SIZE, BLOCK_SIZE))
+					for i in range(1, 4)
+				],
+				'left': [
+					pg.transform.scale(pg.transform.flip(load_image(f'car{i}.png').convert_alpha(), True, False),
+									   (BLOCK_SIZE, BLOCK_SIZE))
+					for i in range(1, 4)
+				]
+			}
+
+
+    @classmethod
+    def increment_vehicle_number(cls):
+        cls.num_vehicles += 1
+        return cls.num_vehicles
+
+
+# def draw_status_bar(self):
+
+#     self.status_surface.fill((50, 50, 50))
+
+#     score_text = f"Score: {self.score}"
+#     score_surface = self.status_font.render(score_text, True, TEXT_COLOR)
+#     score_rect = score_surface.get_rect(midleft=(10, self.status_height/2))
+#     self.status_surface.blit(score_surface, score_rect)
