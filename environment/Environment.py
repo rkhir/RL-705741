@@ -5,7 +5,7 @@ from typing import Tuple, List
 
 import pygame as pg
 
-from Environment.World_Sprites import World_Sprites
+from environment.World_Sprites import World_Sprites
 
 # Color Definitions
 BLACK = (0, 0, 0)
@@ -23,7 +23,7 @@ class Highway_Environment:
 	move_reward = -1        # Reward when a square is traversed (no terminal state reached)
 
 	def __init__(self, window_params):
-	
+
 		self.window_params = window_params
 
 		self.score = 0
@@ -36,7 +36,7 @@ class Highway_Environment:
 
 		self.BLOCK_WIDTH = self.world_sprites.BLOCK_WIDTH
 		self.BLOCK_HEIGHT = self.world_sprites.BLOCK_HEIGHT
-		
+
 		# Actions Encoded as Integers
 		# 0 - Stay Put, 1-Up, 2-Right, 3-Down, 4-Left
 		self.actions = {0: (0, 0),
@@ -67,13 +67,13 @@ class Highway_Environment:
 	The goal states are excluded as well which includes the goal and
 	a state for each collision.
 	"""
-	def set_num_states(self):		
+	def set_num_states(self):
 
 		# Add digits based on vehicle x positions
 		num_states_str = ""
 		for vehicle_x_index in self.world_sprites.vehicle_group:
 			num_states_str = num_states_str + "9"
-		
+
 		# Add digits based on agents xy position
 		total_num_states = num_states_str + "9" + "9"
 		total_num_states = int(total_num_states)
@@ -101,8 +101,8 @@ class Highway_Environment:
 		self.state_params["total_used_states"] = total_used_states
 		self.state_params["goal_y_value"] = self.goal_y_val
 
-		# print("     Total Number of States: {}".format(total_num_states))
-		# print("Total Number of Used States: {}".format(total_used_states))
+	# print("     Total Number of States: {}".format(total_num_states))
+	# print("Total Number of Used States: {}".format(total_used_states))
 
 	""" 
 	Function to call world sprites update world function and update the 
@@ -118,7 +118,7 @@ class Highway_Environment:
 	
 	"""
 	def execute_action(self, action: int):
-		
+
 		# Get Current State
 		world = self.world_sprites
 		agent = world.agent
@@ -126,8 +126,8 @@ class Highway_Environment:
 
 		# Add Action Values to Position
 		action_values = self.actions[action]
-		new_agent_block_pos = [agent_block_pos[0] + action_values[0], 
-						       agent_block_pos[1] + action_values[1]]
+		new_agent_block_pos = [agent_block_pos[0] + action_values[0],
+							   agent_block_pos[1] + action_values[1]]
 
 		# Do not allow agent to go out of boundaries
 		if new_agent_block_pos[0] < 0:
@@ -177,7 +177,7 @@ class Highway_Environment:
 		for vehicle in self.world_sprites.vehicle_group:
 			block_x_pos = vehicle.get_block_pos()[0]
 			state_index_str = state_index_str + str(block_x_pos)
-		
+
 		# The final two digits will represent the x and y position of the agent respectively
 		agent_block_pos = self.world_sprites.agent.get_block_pos()
 		state_index_str = state_index_str + str(agent_block_pos[0]) + str(agent_block_pos[1])

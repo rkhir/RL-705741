@@ -112,7 +112,7 @@ class ExperienceQueue:
 		self.buffer.clear()
 
 
-class PooAgent:
+class PpoAgent:
 	def __init__(
 		self,
 		n_actions, input_dims, gamma=0.99, alpha=0.0005, _lambda=0.95,
@@ -128,6 +128,7 @@ class PooAgent:
 
 		self.actor = ActorNetwork(n_actions, input_dims, alpha)
 		self.critic = CriticNetwork(input_dims, alpha)
+		self.batch_size = batch_size
 		self.experience_q = ExperienceQueue(batch_size=batch_size)
 
 	def add_experience(self, state, action, probs, values, reward, done):

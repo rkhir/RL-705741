@@ -1,6 +1,9 @@
 import sys
 import time
+import numpy as np
 import pygame as pg
+from Agents.PPO.ppoAgent import PpoAgent
+from environment.Environment import Highway_Environment
 
 TIME_DELAY = 0.1
 DISPLAY = True
@@ -8,7 +11,7 @@ DISPLAY = True
 def train_agent(environment, agent, exp_params):
 	
 	for episode_number in range(0, exp_params["NUM_EPISODES"]):
-		
+
 		print("Episode {}".format(episode_number))
 		environment, agent, trajectory_path = generate_episode(environment, agent)
 
@@ -24,16 +27,14 @@ def train_agent(environment, agent, exp_params):
 	return agent
 
 def generate_episode(environment, agent):
-
 	frame = 0
 	game_end = False
 	trajectory_path = []
 
 	current_state = environment.reset()
 	while not game_end:
-		
 		# Drain event queue to not overload pygame - will freeze if not
-		drain_event_queue() 
+		drain_event_queue()
 
 		action = agent.select_action(current_state)
 		state_action = (current_state, action)
@@ -54,6 +55,52 @@ def generate_episode(environment, agent):
 			time.sleep(TIME_DELAY)
 
 	return environment, agent, trajectory_path
+
+
+def process_state(state_string, n_obstacles, window_params):
+	state_size = n_obstacles + 2
+	state = np.zeros(state_size, dtype=np.float32)
+
+	for i in range(n_obstacles):
+		state[i] = float(state_string[i])
+		state[i] = state[i]/window_params['WINDOW_WIDTH']
+
+	state[-2] = float(state_string[-2])/window_params['WINDOW_WIDTH']
+	state[-1] = float(state_string[-1])/window_params['HIGHWAY_HEIGHT']
+
+	return state
+
+
+def train_ppo(environment: Highway_Environment, window_params, batch_size=60,):
+	n_actions = 5
+	n_obstacles = environment.world_sprites.num_vehicles
+	agent = PpoAgent(n_actions=n_actions, input_dims=n_obstacles + 2, batch_size=batch_size)
+	n_games = 20
+	for i in range(n_games):
+		observation = environment.reset()
+		done = False
+		score = 0
+
+		while not done:
+			drain_event_queue()
+
+			action, prob, val = agent.get_action(observation)
+
+			next_observation, reward, done, info = environment.execute_action(action)
+			next_observation = process_state(next_observation, n_obstacles, window_params)
+
+			agent.experience_q.add_experience(observation, action, prob, val,
+											  reward, done)
+
+			observation = next_observation
+			score += reward
+
+			if agent.experience_q.size >= agent.batch_size:
+				agent.learn()
+
+		if i % 3 == 0:
+			window_params["DISPLAY"] = True
+
 
 def drain_event_queue():
 	# Drain Event Queue
