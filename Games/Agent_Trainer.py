@@ -1,53 +1,52 @@
 import sys
 import time
 import pygame as pg
-from Environment.Environment import Highway_Environment
 
 
-def train_agent(agent, exp_params, window_params):
-	environment = Highway_Environment(window_params)
+def train_agent(environment, agent, exp_params, window_params):
+	
 	for episode_number in range(0, exp_params["NUM_EPISODES"]):
-		environment = generate_episode(agent, environment)
+		
+		print("Episode {}".format(episode_number))
+		environment, agent, trajectory_path = generate_episode(environment, agent, window_params)
+		
+		if episode_number == 980:
+			window_params["DISPLAY"] = True
 
 
-
-def generate_episode(agent, environment):
+def generate_episode(environment, agent, window_params):
 
 	frame = 0
 	game_end = False
+	trajectory_path = []
 
-	environment.reset()
-
+	current_state = environment.reset()
 	while not game_end:
-		
-		current_action = agent.select_action()
-		new_state_index, reward, game_end = environment.execute_action(current_action)
-		
-		time.sleep(.05)
 	
-		# new_state, reward, game_end = environment.execute_action(current_action)
+		drain_event_queue()
+
+		action = agent.select_action(current_state)
+		state_action = (current_state, action)
+
+		new_state, reward, game_end = environment.execute_action(action)
+
+		agent.update_q(current_state, action, new_state, reward)
+
+		trajectory_path.append((state_action, reward))
+		agent.set_state_action_visited(current_state, action)
+
+		current_state = new_state
 
 		frame = frame + 1
+		
+		if window_params["DISPLAY"]:
+			pg.display.update()
+			time.sleep(window_params["TIME_DELAY"])
 
-	return environment
+	return environment, agent, trajectory_path
 
-def select_action():
-
-	# By default do not move
-	current_action = 0
-
-	# Detect Key Presses
+def drain_event_queue():
+	# Drain Event Queue
 	for event in pg.event.get():
 		if event.type == pg.QUIT:
 			return
-		elif event.type == pg.KEYDOWN:  
-			if event.key == pg.K_UP:
-				current_action = 1
-			elif event.key == pg.K_RIGHT:
-				current_action = 2
-			elif event.key == pg.K_DOWN:
-				current_action = 3
-			elif event.key == pg.K_LEFT:
-				current_action = 4
-
-	return current_action

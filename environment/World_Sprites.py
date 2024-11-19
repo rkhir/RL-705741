@@ -2,7 +2,7 @@ import random
 
 import pygame as pg
 
-from Utillity.Image_Util import load_image, set_rect_pos
+from Environment.Image_Util import load_image, set_rect_pos
 
 # Color Definitions
 BLACK = (0, 0, 0)
@@ -38,7 +38,6 @@ class World_Sprites():
         self.SCREEN.blit(self.status_surface, (0, 0))
         self.SCREEN.blit(self.game_surface, (0, self.status_height))
 
-
         # Sprite Groups
         self.agent_group = pg.sprite.Group()
         self.highway_group = pg.sprite.Group()
@@ -52,7 +51,9 @@ class World_Sprites():
         # Display Groups
         self.draw_groups()
 
-        pg.display.update()	
+        # if window_params["DISPLAY"]:
+        pg.display.update()
+
 
     def update_world(self, agent_pos):  #, agent_x_pos, agent_y_pos
         
@@ -81,8 +82,6 @@ class World_Sprites():
 
         self.SCREEN.blit(self.status_surface, (0, 0))
         self.SCREEN.blit(self.game_surface, (0, self.status_height))
-
-        pg.display.update()
 
     def draw_status_bar(self):
         self.status_surface.fill((50, 50, 50))
@@ -120,7 +119,7 @@ class World_Sprites():
     
     def check_collisions(self):
         if pg.sprite.spritecollide(self.agent, self.vehicle_group, False):
-            print(f"Collision!{self.agent.get_block_pos()}")
+            # print(f"Collision!{self.agent.get_block_pos()}")
             return True
         return False
 
@@ -196,17 +195,15 @@ class MovingVehicle(pg.sprite.Sprite):
         self.y_block_pos = y_pos // self.BLOCK_SIZE
 
         self.x_pos = self.x_block_pos * self.BLOCK_SIZE
-        if self.x_block_pos < 0:
-            print("Stop")
     
 
         set_rect_pos(self.rect, self.x_block_pos*self.BLOCK_SIZE, self.y_block_pos*self.BLOCK_SIZE)
 
         # Set Velocity
         if direction == 'left':
-            self.velocity = -random.randint(1, 20) 
+            self.velocity = -random.randint(window_params["VEHICLE_MIN_SPEED"], window_params["VEHICLE_MAX_SPEED"]) 
         elif direction == 'right':
-            self.velocity = random.randint(1, 20)
+            self.velocity = random.randint(window_params["VEHICLE_MIN_SPEED"], window_params["VEHICLE_MAX_SPEED"]) 
         else:
             raise Exception("Velocity Direction Invalid for Moving Vehicle")
 
