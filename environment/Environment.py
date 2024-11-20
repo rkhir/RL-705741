@@ -112,7 +112,11 @@ class Highway_Environment:
 	def update_sprite_locations(self, new_agent_block_pos):
 		self.world_sprites.update_world(new_agent_block_pos)
 
-	# Func
+	"""
+	Applies the action selected by the agent to the enviornment. The new position is 
+	applied to the agent and then collisions with vehicles are checked.
+	
+	"""
 	def execute_action(self, action: int):
 		
 		# Get Current State
@@ -141,17 +145,20 @@ class Highway_Environment:
 		collision = self.world_sprites.check_collisions()
 
 		if collision:
-			# 
+			# Vehicle collision, terminal state yielding negative reward
 			game_end = True
 			reward = self.collision_reward
 		elif new_agent_block_pos[1] == self.goal_y:
+			# Goal reached, terminal state yielding positive reward
 			game_end = True
 			self.win = True
 			reward = self.goal_reward
 		else:
+			# New square reached, non-terminal
 			game_end = False
 			reward = self.move_reward
 
+		# Get the state index of the new world state
 		new_state_index = self.get_state_index()
 
 		return new_state_index, reward, game_end
@@ -171,7 +178,7 @@ class Highway_Environment:
 			block_x_pos = vehicle.get_block_pos()[0]
 			state_index_str = state_index_str + str(block_x_pos)
 		
-		# The final two digits will represnt the x and y position of the agent respectively
+		# The final two digits will represent the x and y position of the agent respectively
 		agent_block_pos = self.world_sprites.agent.get_block_pos()
 		state_index_str = state_index_str + str(agent_block_pos[0]) + str(agent_block_pos[1])
 
