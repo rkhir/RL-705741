@@ -161,10 +161,3 @@ class Highway_Environment:
 			quit()
 
 		return state_index
-
-
-	def check_collisions(self):
-		if pg.sprite.spritecollide(self.agent, self.car, False):
-			print(f"Collision!{self.player.grid_pos}")
-			return True
-		return False

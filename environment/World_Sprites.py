@@ -15,18 +15,9 @@ class World_Sprites():
     BLOCK_WIDTH = 10
     BLOCK_SIZE = 80
 
-    WORLD_SEED = 1               # Random Seed
+    WORLD_SEED = 1
 
     WINDOW_WIDTH = BLOCK_WIDTH * BLOCK_SIZE    
-
-    # Constants and calculated window params
-    # window_params["HIGHWAY_HEIGHT"] = window_params["NUM_CAR_LANES"] + 1
-    # window_params["AGENT_BLOCK_START"] = (5, window_params["HIGHWAY_HEIGHT"]) # Agent Start Position in Blocks
-    # window_params["BLOCK_HEIGHT"] = window_params["HIGHWAY_HEIGHT"] + 2
-    # window_params["BLOCK_WIDTH"] = 10
-    # window_params["WINDOW_HEIGHT"] = window_params["BLOCK_HEIGHT"] * window_params["BLOCK_SIZE"]
-    # window_params["WINDOW_WIDTH"] = window_params["BLOCK_WIDTH"] * window_params["BLOCK_SIZE"]
-
 
     def __init__(self, window_params):
 
@@ -57,7 +48,6 @@ class World_Sprites():
         self.SCREEN.blit(self.game_surface, (0, self.BLOCK_SIZE))
 
         # Sprite Groups
-        self.agent_group = pg.sprite.Group()
         self.highway_group = pg.sprite.Group()
         self.vehicle_group = pg.sprite.Group()
 
@@ -95,7 +85,6 @@ class World_Sprites():
 
         self.highway_group.draw(self.game_surface)
         self.vehicle_group.draw(self.game_surface)
-        self.agent_group.draw(self.game_surface)
         self.draw_status_bar()
 
         self.SCREEN.blit(self.status_surface, (0, 0))
@@ -103,13 +92,13 @@ class World_Sprites():
 
     def draw_status_bar(self):
         self.status_surface.fill((50, 50, 50))
-
         score_text = f"Score: {self.score}"
         score_surface = self.font.render(score_text, True, (255, 255, 255))
         score_rect = score_surface.get_rect(midleft=(10, self.BLOCK_SIZE/2))
         self.status_surface.blit(score_surface, score_rect)
 
-
+    # Initializes the agent by calculating the pixel positions
+    # based on the input starting block positions
     def initialize_agent(self):
  
         agent_start_pos = self.agent_block_start
@@ -120,7 +109,6 @@ class World_Sprites():
         agent = Agent_Block(x_pos, y_pos, self.BLOCK_SIZE)
 
         self.agent = agent
-        self.agent_group.add(agent)
 
 
     def initialize_highway(self):
@@ -148,8 +136,12 @@ class Agent_Block(pg.sprite.Sprite):
         pg.sprite.Sprite.__init__(self)
         
         self.BLOCK_SIZE = BLOCK_SIZE
+
+        # Load Image and Scale into a Block
         self.image = load_image('player.png').convert_alpha()
         self.image = pg.transform.scale(self.image, (BLOCK_SIZE, BLOCK_SIZE))
+
+        # Set the rectangular position based on top left coordinate
         self.rect = self.image.get_rect()
         set_rect_pos(self.rect, x_pos, y_pos)
 
@@ -180,8 +172,8 @@ class MovingVehicle(pg.sprite.Sprite):
     images = None
     num_vehicles = 0
 
-    VEHICLE_SPEED_MIN = 30
-    VEHICLE_SPEED_MAX = 50
+    VEHICLE_SPEED_MIN = 100
+    VEHICLE_SPEED_MAX = 120
 
     def __init__(self, y_pos, block_size, block_width, vehicle_number, car_type=0):
         

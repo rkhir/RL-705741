@@ -10,9 +10,8 @@ from Games.Agent_Trainer import train_agent
 
 from Plotting import plot_percent_state_actions_visited_line_chart, plot_window_aggregates
 
-filename = "Plots"
 agent_type = "Q-Learning"
-experiment_name = "Test1"
+
 
 # Configurable Experiment Parameters
 experiment_name = "Exp1"
@@ -25,9 +24,11 @@ exp_params["WINDOW_SIZE"] = 3
 window_params = {}
 window_params["NUM_CAR_LANES"] = 3            # Controls Num Highway Y Blocks
 
+
+
+# Ignore for now
 plot_params = {}
 plot_params["WINDOW_SIZE"] = exp_params["WINDOW_SIZE"]
-
 percent_explore_plot_range = (0, exp_params["NUM_EPISODES"])
 aggregates_plot_range = (0, plot_params)
 
