@@ -15,28 +15,49 @@ TEXT_COLOR = (255, 255, 255)
 
 class World_Sprites():
 
-    def __init__(self, window_params, SCREEN):
+    BLOCK_WIDTH = 10
+    BLOCK_SIZE = 80
+
+    WORLD_SEED = 1               # Random Seed
+
+    WINDOW_WIDTH = BLOCK_WIDTH * BLOCK_SIZE    
+
+    # Constants and calculated window params
+    # window_params["HIGHWAY_HEIGHT"] = window_params["NUM_CAR_LANES"] + 1
+    # window_params["AGENT_BLOCK_START"] = (5, window_params["HIGHWAY_HEIGHT"]) # Agent Start Position in Blocks
+    # window_params["BLOCK_HEIGHT"] = window_params["HIGHWAY_HEIGHT"] + 2
+    # window_params["BLOCK_WIDTH"] = 10
+    # window_params["WINDOW_HEIGHT"] = window_params["BLOCK_HEIGHT"] * window_params["BLOCK_SIZE"]
+    # window_params["WINDOW_WIDTH"] = window_params["BLOCK_WIDTH"] * window_params["BLOCK_SIZE"]
+
+
+    def __init__(self, window_params):
+
+        self.BLOCK_HEIGHT = window_params["NUM_CAR_LANES"] + 3
+        self.HIGHWAY_BLOCK_HEIGHT = window_params["NUM_CAR_LANES"] + 1
+
+        self.WINDOW_HEIGHT = self.BLOCK_HEIGHT * self.BLOCK_SIZE
+        self.HIGHWAY_HEIGHT = self.HIGHWAY_BLOCK_HEIGHT*self.BLOCK_SIZE
+
+        self.SCREEN = pg.display.set_mode((self.WINDOW_WIDTH, self.WINDOW_HEIGHT))
+        CLOCK = pg.time.Clock()
+
+        self.agent_block_start = (5, self.HIGHWAY_BLOCK_HEIGHT)
 
         self.window_params = window_params
-        self.BLOCK_SIZE = window_params["BLOCK_SIZE"]
-        self.WINDOW_WIDTH = window_params["WINDOW_WIDTH"]
-        self.WINDOW_HEIGHT = window_params["WINDOW_HEIGHT"]
-
-        self.SCREEN = SCREEN
-        self.status_height = window_params["BLOCK_SIZE"]
 
         # Variable Declarations
         self.score = 0
         self.font = pg.font.Font(None, 36)
 
         # Initialize Surfaces
-        self.game_surface = pg.Surface((window_params["WINDOW_WIDTH"], 
-							            window_params["WINDOW_HEIGHT"]))
+        self.game_surface = pg.Surface((self.WINDOW_WIDTH, 
+							            self.WINDOW_HEIGHT))
 
-        self.status_surface = pg.Surface((window_params["WINDOW_WIDTH"], self.BLOCK_SIZE))
+        self.status_surface = pg.Surface((self.WINDOW_WIDTH, self.BLOCK_SIZE))
 
         self.SCREEN.blit(self.status_surface, (0, 0))
-        self.SCREEN.blit(self.game_surface, (0, self.status_height))
+        self.SCREEN.blit(self.game_surface, (0, self.BLOCK_SIZE))
 
         # Sprite Groups
         self.agent_group = pg.sprite.Group()
@@ -55,7 +76,7 @@ class World_Sprites():
         pg.display.update()
 
 
-    def update_world(self, agent_pos):  #, agent_x_pos, agent_y_pos
+    def update_world(self, agent_pos):
         
         # TODO:  Update Agent Position Here
         self.agent.update_pos(agent_pos[0]*self.BLOCK_SIZE, agent_pos[1]*self.BLOCK_SIZE)
@@ -81,49 +102,44 @@ class World_Sprites():
         self.draw_status_bar()
 
         self.SCREEN.blit(self.status_surface, (0, 0))
-        self.SCREEN.blit(self.game_surface, (0, self.status_height))
+        self.SCREEN.blit(self.game_surface, (0, self.BLOCK_SIZE))
 
     def draw_status_bar(self):
         self.status_surface.fill((50, 50, 50))
 
         score_text = f"Score: {self.score}"
         score_surface = self.font.render(score_text, True, (255, 255, 255))
-        score_rect = score_surface.get_rect(midleft=(10, self.status_height/2))
+        score_rect = score_surface.get_rect(midleft=(10, self.BLOCK_SIZE/2))
         self.status_surface.blit(score_surface, score_rect)
-        
+
 
     def initialize_agent(self):
  
-        agent_start_pos = self.window_params["AGENT_BLOCK_START"]
+        agent_start_pos = self.agent_block_start
 
         x_pos = agent_start_pos[0] * self.BLOCK_SIZE
         y_pos = agent_start_pos[1] * self.BLOCK_SIZE
 
-        agent = Agent_Block(x_pos, y_pos, self.window_params["BLOCK_SIZE"])
-        
+        agent = Agent_Block(x_pos, y_pos, self.BLOCK_SIZE)
+
         self.agent = agent
         self.agent_group.add(agent)
 
 
     def initialize_highway(self):
-        for x_pos in range(0, self.window_params["WINDOW_WIDTH"], self.BLOCK_SIZE):
-            for y_pos in range(0, self.window_params["WINDOW_HEIGHT"], self.BLOCK_SIZE):
+        for x_pos in range(0, self.WINDOW_WIDTH, self.BLOCK_SIZE):
+            for y_pos in range(0, self.WINDOW_HEIGHT, self.BLOCK_SIZE):
                 highway_block = Highway_Block(x_pos, y_pos, self.BLOCK_SIZE)
                 self.highway_group.add(highway_block)
 
     def initialize_vehicles(self):
-        # print(self.window_params["HIGHWAY_HEIGHT"]*self.BLOCK_SIZE)
-        # print(self.window_params["WINDOW_HEIGHT"]-self.BLOCK_SIZE*2)
-        vehicle_number = 1
-        for y_pos in range(self.BLOCK_SIZE, self.window_params["HIGHWAY_HEIGHT"]*self.BLOCK_SIZE, self.BLOCK_SIZE):
-            vehicle_block = MovingVehicle(y_pos, self.window_params, vehicle_number, car_type=0)
+        for vehicle_number, y_pos in enumerate(range(self.BLOCK_SIZE, self.HIGHWAY_HEIGHT, self.BLOCK_SIZE)):
+            vehicle_block = MovingVehicle(y_pos, self.BLOCK_SIZE, self.BLOCK_WIDTH, vehicle_number, car_type=0)
             self.vehicle_group.add(vehicle_block)
-            vehicle_number = vehicle_number + 1
         self.num_vehicles = len(self.vehicle_group)
-    
+
     def check_collisions(self):
         if pg.sprite.spritecollide(self.agent, self.vehicle_group, False):
-            # print(f"Collision!{self.agent.get_block_pos()}")
             return True
         return False
 
@@ -167,7 +183,10 @@ class MovingVehicle(pg.sprite.Sprite):
     images = None
     num_vehicles = 0
 
-    def __init__(self, y_pos, window_params, vehicle_number, car_type=0):
+    VEHICLE_SPEED_MIN = 30
+    VEHICLE_SPEED_MAX = 50
+
+    def __init__(self, y_pos, block_size, block_width, vehicle_number, car_type=0):
         
         self.vehicle_number = vehicle_number
     
@@ -176,16 +195,13 @@ class MovingVehicle(pg.sprite.Sprite):
 
         super().__init__()
         
-        self.BLOCK_SIZE = window_params["BLOCK_SIZE"]
-        self.BLOCK_WIDTH = window_params["BLOCK_WIDTH"]
-        self.BLOCK_HEIGHT = window_params["BLOCK_HEIGHT"]
-        
-        self.WINDOW_WIDTH = window_params["WINDOW_WIDTH"]
-        self.WINDOW_HEIGHT = window_params["WINDOW_HEIGHT"]
+        self.BLOCK_SIZE = block_size
+        self.BLOCK_WIDTH = block_width
+        self.WINDOW_WIDTH = self.BLOCK_WIDTH * self.BLOCK_SIZE
 
         # Set Image
         if self.images is None:
-            self.load_shared_images(window_params["BLOCK_SIZE"])
+            self.load_shared_images(self.BLOCK_SIZE)
 
         self.car_type = car_type % len(self.images['right'])
 
@@ -195,18 +211,18 @@ class MovingVehicle(pg.sprite.Sprite):
         self.rect = self.image.get_rect()
 
         # Set Positions
-        self.x_block_pos = random.randint(0, self.BLOCK_WIDTH)        
+        self.x_block_pos = random.randint(0, self.BLOCK_WIDTH)
         self.y_block_pos = y_pos // self.BLOCK_SIZE
 
         self.x_pos = self.x_block_pos * self.BLOCK_SIZE
-    
+
         set_rect_pos(self.rect, self.x_block_pos*self.BLOCK_SIZE, self.y_block_pos*self.BLOCK_SIZE)
 
         # Set Velocity
         if direction == 'left':
-            self.velocity = -random.randint(window_params["VEHICLE_SPEED"][0], window_params["VEHICLE_SPEED"][1]) 
+            self.velocity = -random.randint(self.VEHICLE_SPEED_MIN, self.VEHICLE_SPEED_MAX) 
         elif direction == 'right':
-            self.velocity = random.randint(window_params["VEHICLE_SPEED"][0], window_params["VEHICLE_SPEED"][1]) 
+            self.velocity = random.randint(self.VEHICLE_SPEED_MIN, self.VEHICLE_SPEED_MAX) 
         else:
             raise Exception("Velocity Direction Invalid for Moving Vehicle")
 
@@ -216,8 +232,6 @@ class MovingVehicle(pg.sprite.Sprite):
         # Apply Velocity
         self.x_pos = self.x_pos + self.velocity
         self.x_block_pos = self.x_pos // self.BLOCK_SIZE
-        # if self.x_block_pos == 10:
-        #     print("Stop")
 
         # Check if out of bounds
         if self.x_pos >= self.WINDOW_WIDTH:
@@ -226,9 +240,6 @@ class MovingVehicle(pg.sprite.Sprite):
         elif self.x_pos <= 0:
             self.x_pos = self.WINDOW_WIDTH - self.BLOCK_SIZE
             self.x_block_pos = self.BLOCK_WIDTH - 1
-
-        # if self.vehicle_number == 2 and self.x_block_pos == 10:
-
 
         # Update Position
         set_rect_pos(self.rect, self.x_block_pos*self.BLOCK_SIZE, self.y_block_pos*self.BLOCK_SIZE)

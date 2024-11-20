@@ -3,14 +3,17 @@ import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
 class QAgent:
+    
+    alpha = 0.1
+    gamma = 0.9
+    epsilon = 0.2
+    window_size = 2
+
+    anneal_epsilon = False
+    beta = 1*10**-3
 
     def __init__(self, params, state_params):
         
-        self.alpha = params["ALPHA"]
-        self.beta = params["BETA"]
-        self.gamma = params["GAMMA"]
-        self.epsilon = params["EPSILON"]
-
         self.num_episodes = params["NUM_EPISODES"]
         self.window_size = params["WINDOW_SIZE"]
 
@@ -37,9 +40,9 @@ class QAgent:
         return self.number_of_actions
 
     def reset(self):
-        
+
         self.q = np.zeros((self.num_of_states, self.number_of_actions), dtype="float64")
-       
+
         self.cum_episode_reward = np.zeros((self.num_episodes, 2), dtype="float64")
         self.episode_wins = np.zeros((self.num_episodes, 2), dtype="float64")
         self.percent_wins = np.zeros((self.num_episodes, 2), dtype="float64")

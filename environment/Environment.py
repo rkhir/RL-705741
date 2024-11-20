@@ -6,7 +6,6 @@ from typing import Tuple, List
 import pygame as pg
 
 from Environment.World_Sprites import World_Sprites
-from Environment.Image_Util import load_image
 
 # Color Definitions
 BLACK = (0, 0, 0)
@@ -20,42 +19,35 @@ TEXT_COLOR = (255, 255, 255)
 class Highway_Environment:
 
 	def __init__(self, window_params):
-			
-		global SCREEN, CLOCK
-		CLOCK = pg.time.Clock()
-
-		SCREEN = pg.display.set_mode((window_params["WINDOW_WIDTH"], window_params["WINDOW_HEIGHT"]))
-
+	
 		self.window_params = window_params
-		self.WINDOW_WIDTH = window_params["WINDOW_WIDTH"] + window_params["BLOCK_SIZE"]
-		self.WINDOW_HEIGHT = window_params["WINDOW_HEIGHT"] + window_params["BLOCK_SIZE"]
-		self.BLOCK_WIDTH = window_params["BLOCK_WIDTH"]
-		self.BLOCK_HEIGHT = window_params["BLOCK_HEIGHT"]
 
 		self.score = 0
 		self.frame = 0
 		self.goal_y_val = 0
+
+		# Need to initialize world in order to set the number of states
+		self.world_sprites = World_Sprites(window_params)
+		self.set_num_states()
+
+		self.BLOCK_WIDTH = self.world_sprites.BLOCK_WIDTH
+		self.BLOCK_HEIGHT = self.world_sprites.BLOCK_HEIGHT
 
 		self.actions = {0: (0, 0),
 						1: (0, -1),
 						2: (1, 0),
 						3: (0, 1),
 						4: (-1, 0)}
-		
+
 		self.goal_y = 0
-		
-		# Need to initialize world in order to set the number of states
-		self.world_sprites = World_Sprites(self.window_params, SCREEN)
-		self.set_num_states()
 
 		# Initialize Environment
 		self.reset()
-	
+
 	def reset(self):
 		self.win = False
-		self.world_sprites = World_Sprites(self.window_params, SCREEN)
+		self.world_sprites = World_Sprites(self.window_params)
 		self.set_num_states()
-
 		state_index = self.get_state_index()
 		return state_index
 
@@ -75,8 +67,8 @@ class Highway_Environment:
 		# Get the unused Y-States
 		unused_states = int(str(9-self.window_params["NUM_CAR_LANES"]))
 
-		num_goal_states =  self.window_params["BLOCK_WIDTH"]
-		num_collision_states = self.window_params["BLOCK_WIDTH"]*self.window_params["NUM_CAR_LANES"]
+		num_goal_states =  self.world_sprites.BLOCK_WIDTH
+		num_collision_states = self.world_sprites.BLOCK_WIDTH*self.window_params["NUM_CAR_LANES"]
 
 		# Calculate used states: Remove Terminal States and unused states
 		# These are states that actions can be taken from
@@ -115,10 +107,10 @@ class Highway_Environment:
 			new_agent_block_pos[0] = 0
 		if new_agent_block_pos[1] < 0:
 			new_agent_block_pos[1] = 0
-		if new_agent_block_pos[0] >= self.BLOCK_WIDTH-1:
-			new_agent_block_pos[0] = self.BLOCK_WIDTH-1
-		if new_agent_block_pos[1] >= self.BLOCK_HEIGHT-2:
-			new_agent_block_pos[1] = self.BLOCK_HEIGHT-2
+		if new_agent_block_pos[0] >= self.world_sprites.BLOCK_WIDTH-1:
+			new_agent_block_pos[0] = self.world_sprites.BLOCK_WIDTH-1
+		if new_agent_block_pos[1] >= self.world_sprites.BLOCK_HEIGHT-2:
+			new_agent_block_pos[1] = self.world_sprites.BLOCK_HEIGHT-2
 
 		self.update_sprite_locations(new_agent_block_pos)
 		collision = self.world_sprites.check_collisions()
