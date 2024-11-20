@@ -26,6 +26,7 @@ def train_agent(environment, agent, exp_params):
 
 	return agent
 
+
 def generate_episode(environment, agent):
 	frame = 0
 	game_end = False
@@ -57,16 +58,16 @@ def generate_episode(environment, agent):
 	return environment, agent, trajectory_path
 
 
-def process_state(state_string, n_obstacles, window_params):
+def process_state(state_string, n_obstacles, highway_h, highway_w):
 	state_size = n_obstacles + 2
 	state = np.zeros(state_size, dtype=np.float32)
 
 	for i in range(n_obstacles):
-		state[i] = float(state_string[i])
-		state[i] = state[i]/window_params['WINDOW_WIDTH']
+		state[i] = np.int64(state_string[i])
+		state[i] = state[i]/highway_w
 
-	state[-2] = float(state_string[-2])/window_params['WINDOW_WIDTH']
-	state[-1] = float(state_string[-1])/window_params['HIGHWAY_HEIGHT']
+	state[-2] = np.int64(state_string[-2])/highway_w
+	state[-1] = np.int64(state_string[-1])/highway_h
 
 	return state
 
@@ -80,14 +81,15 @@ def train_ppo(environment: Highway_Environment, window_params, batch_size=60,):
 		observation = environment.reset()
 		done = False
 		score = 0
-
+		observation = process_state(str(observation), n_obstacles, environment.world_sprites.HIGHWAY_HEIGHT,  environment.world_sprites.WINDOW_WIDTH)
 		while not done:
 			drain_event_queue()
-
+			#print(observation)
+			#print(type(observation))
 			action, prob, val = agent.get_action(observation)
 
-			next_observation, reward, done, info = environment.execute_action(action)
-			next_observation = process_state(next_observation, n_obstacles, window_params)
+			next_observation, reward, done  = environment.execute_action(action)
+			next_observation = process_state(str(next_observation), n_obstacles, environment.world_sprites.HIGHWAY_HEIGHT,  environment.world_sprites.WINDOW_WIDTH)
 
 			agent.experience_q.add_experience(observation, action, prob, val,
 											  reward, done)
@@ -95,10 +97,10 @@ def train_ppo(environment: Highway_Environment, window_params, batch_size=60,):
 			observation = next_observation
 			score += reward
 
-			if agent.experience_q.size >= agent.batch_size:
+			if agent.experience_q.get_q_size() >= batch_size:
 				agent.learn()
 
-		if i % 3 == 0:
+		if i % 100 == 0:
 			window_params["DISPLAY"] = True
 
 

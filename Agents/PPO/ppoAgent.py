@@ -15,7 +15,7 @@ class ActorNetwork(nn.Module):
 		super(ActorNetwork, self).__init__()
 		self.save_file_path = os.path.join(save_dir, 'actor_network_ppo')
 		self.actor = nn.Sequential(
-			nn.Linear(*inputs, fc1_dims),
+			nn.Linear(inputs, fc1_dims),
 			nn.ReLU(),
 			nn.Linear(fc1_dims, fc2_dims),
 			nn.ReLU(),
@@ -84,10 +84,10 @@ class ExperienceQueue:
 	def get_batch(self):
 		states = np.array([exp.state for exp in self.buffer])
 		action = np.array([exp.action for exp in self.buffer])
-		values = np.array([exp.values for exp in self.buffer])
-		probs = np.array([exp.probs for exp in self.buffer])
-		rewards = np.array([exp.rewards for exp in self.buffer])
-		dones = np.array([exp.dones for exp in self.buffer])
+		values = np.array([exp.value for exp in self.buffer])
+		probs = np.array([exp.prob for exp in self.buffer])
+		rewards = np.array([exp.reward for exp in self.buffer])
+		dones = np.array([exp.done for exp in self.buffer])
 
 		n_states = len(states)
 		batch_start = range(0, n_states, self.batch_size)
@@ -110,6 +110,9 @@ class ExperienceQueue:
 
 	def reset_queues(self):
 		self.buffer.clear()
+
+	def get_q_size(self):
+		return len(self.buffer)
 
 
 class PpoAgent:
@@ -135,7 +138,7 @@ class PpoAgent:
 		self.experience_q.add_experience(state, action, probs, values, reward, done)
 
 	def get_action(self, observation):
-		state = T.tensor([observation], dtype=float).to(self.actor.device)
+		state = T.tensor([observation], dtype=T.float32).to(self.actor.device)
 
 		dist = self.actor(state)
 		value = self.critic(state)
