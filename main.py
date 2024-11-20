@@ -15,7 +15,7 @@ agent_type = "Q-Learning"
 # Configurable Experiment Parameters
 experiment_name = "Exp1"
 exp_params = {}
-exp_params["NUM_EPISODES"] = 500
+exp_params["NUM_EPISODES"] = 200
 exp_params["NUM_AGENTS"] = 3
 
 exp_params["ALPHA"] = 0.1
@@ -30,11 +30,9 @@ exp_params["BETA"] = 1*10**-3
 # Configurable Window Parameters
 window_params = {}
 
-window_params["NUM_CAR_LANES"] = 2                                           # Controls Num Highway Y Blocks
+window_params["NUM_CAR_LANES"] = 5                                           # Controls Num Highway Y Blocks
 window_params["VEHICLE_SPEED"] = (30, 50)
 window_params["BLOCK_SIZE"] = 80                                             # Controls Block Size
-
-
 window_params["WORLD_SEED"] = 1                                              # Random Seed
 
 # Constants and calculated window params
@@ -46,15 +44,13 @@ window_params["WINDOW_HEIGHT"] = window_params["BLOCK_HEIGHT"] * window_params["
 window_params["WINDOW_WIDTH"] = window_params["BLOCK_WIDTH"] * window_params["BLOCK_SIZE"]
 
 window_params["TIME_DELAY"] = 0.1
-window_params["DISPLAY"] = True
+window_params["DISPLAY"] = False
 
 plot_params = {}
 plot_params["window_size"] = 30
 
-
 percent_explore_plot_range = (0, 101)
 aggregates_plot_range = (0, plot_params)
-
 
 filename = "Plots"
 experiment_name = "Test1"

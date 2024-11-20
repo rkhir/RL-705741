@@ -64,12 +64,12 @@ class World_Sprites():
         for vehicle in self.vehicle_group:
             vehicle.update_pos()
 
-        # TODO: Update Score Here
-
-
         # Render New Positions
         self.draw_groups()
 
+    def update_score(self):
+        # Update Score Here
+        pass
 
     def draw_groups(self):
         
@@ -114,9 +114,11 @@ class World_Sprites():
     def initialize_vehicles(self):
         # print(self.window_params["HIGHWAY_HEIGHT"]*self.BLOCK_SIZE)
         # print(self.window_params["WINDOW_HEIGHT"]-self.BLOCK_SIZE*2)
+        vehicle_number = 1
         for y_pos in range(self.BLOCK_SIZE, self.window_params["HIGHWAY_HEIGHT"]*self.BLOCK_SIZE, self.BLOCK_SIZE):
-            vehicle_block = MovingVehicle(y_pos, self.window_params, car_type=0)
+            vehicle_block = MovingVehicle(y_pos, self.window_params, vehicle_number, car_type=0)
             self.vehicle_group.add(vehicle_block)
+            vehicle_number = vehicle_number + 1
         self.num_vehicles = len(self.vehicle_group)
     
     def check_collisions(self):
@@ -165,9 +167,9 @@ class MovingVehicle(pg.sprite.Sprite):
     images = None
     num_vehicles = 0
 
-    def __init__(self, y_pos, window_params, car_type=0):
+    def __init__(self, y_pos, window_params, vehicle_number, car_type=0):
         
-        self.vehicle_number = self.increment_vehicle_number()
+        self.vehicle_number = vehicle_number
     
         self.y_pos = y_pos
         random.seed(y_pos) # Figure a better way to seed
@@ -214,14 +216,19 @@ class MovingVehicle(pg.sprite.Sprite):
         # Apply Velocity
         self.x_pos = self.x_pos + self.velocity
         self.x_block_pos = self.x_pos // self.BLOCK_SIZE
-        
+        # if self.x_block_pos == 10:
+        #     print("Stop")
+
         # Check if out of bounds
-        if self.x_pos > self.WINDOW_WIDTH:
+        if self.x_pos >= self.WINDOW_WIDTH:
             self.x_pos = 0
             self.x_block_pos = 0
-        elif self.x_pos < 0:
-            self.x_pos = self.WINDOW_WIDTH
-            self.x_block_pos = self.BLOCK_WIDTH
+        elif self.x_pos <= 0:
+            self.x_pos = self.WINDOW_WIDTH - self.BLOCK_SIZE
+            self.x_block_pos = self.BLOCK_WIDTH - 1
+
+        # if self.vehicle_number == 2 and self.x_block_pos == 10:
+
 
         # Update Position
         set_rect_pos(self.rect, self.x_block_pos*self.BLOCK_SIZE, self.y_block_pos*self.BLOCK_SIZE)

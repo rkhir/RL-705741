@@ -43,7 +43,12 @@ class Highway_Environment:
 						4: (-1, 0)}
 		
 		self.goal_y = 0
+		
+		# Need to initialize world in order to set the number of states
+		self.world_sprites = World_Sprites(self.window_params, SCREEN)
+		self.set_num_states()
 
+		# Initialize Environment
 		self.reset()
 	
 	def reset(self):
@@ -63,9 +68,9 @@ class Highway_Environment:
 		for vehicle_x_index in self.world_sprites.vehicle_group:
 			num_states_str = num_states_str + "9"
 		
-		# Add digits based on agents x position
-		total_num_states = num_states_str + "9"
-		total_num_states = int(total_num_states + "9" + "9")
+		# Add digits based on agents xy position
+		total_num_states = num_states_str + "9" + "9"
+		total_num_states = int(total_num_states)
 
 		# Get the unused Y-States
 		unused_states = int(str(9-self.window_params["NUM_CAR_LANES"]))
@@ -99,8 +104,6 @@ class Highway_Environment:
 		world = self.world_sprites
 		agent = world.agent
 		agent_block_pos = agent.get_block_pos()
-
-		# print("Agent Position: {}".format(agent_block_pos))
 
 		# Add Action Values to Position
 		action_values = self.actions[action]
@@ -138,7 +141,7 @@ class Highway_Environment:
 	# becomes alot easier. There is still an enormous amount of states
 	# in a 9x9 grid.
 	def get_state_index(self):
-		
+
 		agent_block_pos = self.world_sprites.agent.get_block_pos()
 		state_index_str = ""
 		for vehicle in self.world_sprites.vehicle_group:
@@ -157,6 +160,7 @@ class Highway_Environment:
 
 		try:
 			state_index = int(state_index_str)
+
 		except:
 			print("State Index {} is invalid".format(state_index_str))
 			quit()
