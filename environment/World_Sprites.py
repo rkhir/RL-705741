@@ -112,7 +112,9 @@ class World_Sprites():
                 self.highway_group.add(highway_block)
 
     def initialize_vehicles(self):
-        for y_pos in range(self.BLOCK_SIZE, self.window_params["WINDOW_HEIGHT"]-self.BLOCK_SIZE*2, self.BLOCK_SIZE):
+        # print(self.window_params["HIGHWAY_HEIGHT"]*self.BLOCK_SIZE)
+        # print(self.window_params["WINDOW_HEIGHT"]-self.BLOCK_SIZE*2)
+        for y_pos in range(self.BLOCK_SIZE, self.window_params["HIGHWAY_HEIGHT"]*self.BLOCK_SIZE, self.BLOCK_SIZE):
             vehicle_block = MovingVehicle(y_pos, self.window_params, car_type=0)
             self.vehicle_group.add(vehicle_block)
         self.num_vehicles = len(self.vehicle_group)
@@ -196,14 +198,13 @@ class MovingVehicle(pg.sprite.Sprite):
 
         self.x_pos = self.x_block_pos * self.BLOCK_SIZE
     
-
         set_rect_pos(self.rect, self.x_block_pos*self.BLOCK_SIZE, self.y_block_pos*self.BLOCK_SIZE)
 
         # Set Velocity
         if direction == 'left':
-            self.velocity = -random.randint(window_params["VEHICLE_MIN_SPEED"], window_params["VEHICLE_MAX_SPEED"]) 
+            self.velocity = -random.randint(window_params["VEHICLE_SPEED"][0], window_params["VEHICLE_SPEED"][1]) 
         elif direction == 'right':
-            self.velocity = random.randint(window_params["VEHICLE_MIN_SPEED"], window_params["VEHICLE_MAX_SPEED"]) 
+            self.velocity = random.randint(window_params["VEHICLE_SPEED"][0], window_params["VEHICLE_SPEED"][1]) 
         else:
             raise Exception("Velocity Direction Invalid for Moving Vehicle")
 

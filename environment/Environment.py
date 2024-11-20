@@ -68,11 +68,10 @@ class Highway_Environment:
 		total_num_states = int(total_num_states + "9" + "9")
 
 		# Get the unused Y-States
-		unused_states = int(str(9-self.window_params["HIGHWAY_HEIGHT"]))
+		unused_states = int(str(9-self.window_params["NUM_CAR_LANES"]))
 
 		num_goal_states =  self.window_params["BLOCK_WIDTH"]
-		num_car_lanes = self.window_params["HIGHWAY_HEIGHT"]-1
-		num_collision_states = self.window_params["BLOCK_WIDTH"]*num_car_lanes
+		num_collision_states = self.window_params["BLOCK_WIDTH"]*self.window_params["NUM_CAR_LANES"]
 
 		# Calculate used states: Remove Terminal States and unused states
 		# These are states that actions can be taken from
@@ -85,6 +84,9 @@ class Highway_Environment:
 		self.state_params["total_num_states"] = total_num_states
 		self.state_params["total_used_states"] = total_used_states
 		self.state_params["goal_y_value"] = self.goal_y_val
+
+		# print("     Total Number of States: {}".format(total_num_states))
+		# print("Total Number of Used States: {}".format(total_used_states))
 
 
 	def update_sprite_locations(self, new_agent_block_pos):

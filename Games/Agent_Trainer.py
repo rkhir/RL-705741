@@ -9,10 +9,17 @@ def train_agent(environment, agent, exp_params, window_params):
 		
 		print("Episode {}".format(episode_number))
 		environment, agent, trajectory_path = generate_episode(environment, agent, window_params)
+        
+		final_state = trajectory_path[-1][0][0]
+
+		agent.set_perc_state_actions_visited(episode_number)
+		agent.set_episodes_won(episode_number, final_state)
+		agent.set_episode_reward_sum(trajectory_path, episode_number)
 		
 		if episode_number == 980:
 			window_params["DISPLAY"] = True
 
+	return agent
 
 def generate_episode(environment, agent, window_params):
 
@@ -22,8 +29,9 @@ def generate_episode(environment, agent, window_params):
 
 	current_state = environment.reset()
 	while not game_end:
-	
-		drain_event_queue()
+		
+		# Drain event queue to not overload pygame - will freeze if not
+		drain_event_queue() 
 
 		action = agent.select_action(current_state)
 		state_action = (current_state, action)
