@@ -18,6 +18,10 @@ TEXT_COLOR = (255, 255, 255)
 
 class Highway_Environment:
 
+	collision_reward = -30  # Reward when vehicle is hit
+	goal_reward = 30        # Reward when goal is reached
+	move_reward = -1        # Reward when a square is traversed (no terminal state reached)
+
 	def __init__(self, window_params):
 	
 		self.window_params = window_params
@@ -53,6 +57,16 @@ class Highway_Environment:
 		state_index = self.get_state_index()
 		return state_index
 
+	"""
+	Determines number of states by taking the total possible states
+	and eliminating states that are not used by the Q-Function. 
+	 
+	This includes states where the X-Y position doesn't exist because 
+	the world y value is set below 9 and doesn't use it's entire bit.
+	
+	The goal states are excluded as well which includes the goal and
+	a state for each collision.
+	"""
 	def set_num_states(self):		
 
 		# Add digits based on vehicle x positions
@@ -90,12 +104,16 @@ class Highway_Environment:
 		# print("     Total Number of States: {}".format(total_num_states))
 		# print("Total Number of Used States: {}".format(total_used_states))
 
-
+	""" 
+	Function to call world sprites update world function and update the 
+	agent's position. The update world function takes care of 
+	updating the vehicle positions. 
+	"""
 	def update_sprite_locations(self, new_agent_block_pos):
-		# Update World Position
 		self.world_sprites.update_world(new_agent_block_pos)
 
-	def execute_action(self, action):
+	# Func
+	def execute_action(self, action: int):
 		
 		# Get Current State
 		world = self.world_sprites
@@ -118,25 +136,31 @@ class Highway_Environment:
 			new_agent_block_pos[1] = self.world_sprites.BLOCK_HEIGHT-2
 
 		self.update_sprite_locations(new_agent_block_pos)
+
+		# Check collision of agent with the vehicles
 		collision = self.world_sprites.check_collisions()
+
 		if collision:
+			# 
 			game_end = True
-			reward = -30
+			reward = self.collision_reward
 		elif new_agent_block_pos[1] == self.goal_y:
 			game_end = True
 			self.win = True
-			reward = 30
+			reward = self.goal_reward
 		else:
 			game_end = False
-			reward = -1
+			reward = self.move_reward
 
 		new_state_index = self.get_state_index()
 
 		return new_state_index, reward, game_end
 
-	# If we keep block X and Y less than than, then state-transition
-	# becomes alot easier. There is still an enormous amount of states
-	# in a 9x9 grid.
+	"""
+	If we keep block X and Y less than than, then state-transition
+	becomes alot easier. There is still an enormous amount of states
+	in a 9x9 grid.
+	"""
 	def get_state_index(self):
 
 		state_index_str = ""
