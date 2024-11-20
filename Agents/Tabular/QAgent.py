@@ -26,7 +26,6 @@ class QAgent:
 
         self.number_of_actions = 5
 
-        self.state_params = state_params
         self.goal_y_val = state_params["goal_y_value"]
         self.num_of_states = state_params["total_num_states"]
         self.total_used_states = state_params["total_used_states"]
@@ -54,6 +53,7 @@ class QAgent:
 
         self.perc_state_actions_visited = np.zeros((self.num_episodes, 2), dtype="float64")
 
+    # Epsilon Greedy Action Selection
     def select_action(self, state):
         self.turn += 1
         self.state = state
@@ -72,8 +72,9 @@ class QAgent:
             idx = rng.integers(low=0, high=b)
             return idx
 
-    def update_epsilon(self, episode_number):
-        self.epsilon = self.epsilon*math.exp(-self.beta*episode_number)
+    # This was an annealing experiment, could potentially bring this back
+    # def update_epsilon(self, episode_number):
+    #     self.epsilon = self.epsilon*math.exp(-self.beta*episode_number)
 
     def update_q(self, current_state, action, new_state, reward):
 

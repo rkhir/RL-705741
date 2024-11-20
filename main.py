@@ -6,7 +6,7 @@ from Agents.Player import Player
 from Agents.Tabular.QAgent import QAgent
 
 from Environment.Environment import Highway_Environment
-from Games.Agent_Trainer import train_agent
+from Games.Q_Agent_Trainer import train_agent
 
 from Plotting import plot_percent_state_actions_visited_line_chart, plot_window_aggregates
 
@@ -15,16 +15,16 @@ agent_type = "Q-Learning"
 
 # Configurable Experiment Parameters
 experiment_name = "Exp1"
+
+# Configurable experiment parameters
 exp_params = {}
-exp_params["NUM_EPISODES"] = 1000
 exp_params["NUM_AGENTS"] = 3
 exp_params["WINDOW_SIZE"] = 3
+exp_params["NUM_EPISODES"] = 1000
 
 # Configurable Window Parameters
 window_params = {}
-window_params["NUM_CAR_LANES"] = 3            # Controls Num Highway Y Blocks
-
-
+window_params["NUM_CAR_LANES"] = 4            # Controls Num Highway Y Blocks
 
 # Ignore for now
 plot_params = {}
@@ -41,18 +41,17 @@ def main():
 		agent_class = Player()
 	elif agent_type == "Q-Learning":
 		agent_class = QAgent
+		trained_agents = train_agents(agent_class, environment, exp_params)
+		plot_percent_state_actions_visited_line_chart(trained_agents, 
+												percent_explore_plot_range, exp_params, 
+												experiment_name + "_Q", r"Q-Learning Agent % of State-Actions Visited", 
+												"Episode #", r"Percent of States Visited")
 
-	trained_agents = train_agents(agent_class, environment, exp_params, window_params)
-
-	avg_percent_state_actions_visited, percent_states_visited_agents = plot_percent_state_actions_visited_line_chart(trained_agents, percent_explore_plot_range, exp_params, experiment_name + "_Q", 
-																												  r"Q-Learning Agent % of State-Actions Visited", 
-																												  "Episode #", r"Percent of States Visited")
-
-def train_agents(agent_class, environment, exp_params, window_params):
+def train_agents(agent_class, environment, exp_params):
 	trained_agents = []
 	for agent_number in range(0, exp_params["NUM_AGENTS"]):
 		agent = agent_class(exp_params, environment.state_params)
-		trained_agent = train_agent(environment, agent, exp_params, window_params)
+		trained_agent = train_agent(environment, agent, exp_params)
 		trained_agents.append(trained_agent)
 	return trained_agents
 

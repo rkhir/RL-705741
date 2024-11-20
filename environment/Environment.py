@@ -32,13 +32,16 @@ class Highway_Environment:
 
 		self.BLOCK_WIDTH = self.world_sprites.BLOCK_WIDTH
 		self.BLOCK_HEIGHT = self.world_sprites.BLOCK_HEIGHT
-
+		
+		# Actions Encoded as Integers
+		# 0 - Stay Put, 1-Up, 2-Right, 3-Down, 4-Left
 		self.actions = {0: (0, 0),
 						1: (0, -1),
 						2: (1, 0),
 						3: (0, 1),
 						4: (-1, 0)}
 
+		# Y coordinate that yields goal state
 		self.goal_y = 0
 
 		# Initialize Environment
@@ -47,7 +50,6 @@ class Highway_Environment:
 	def reset(self):
 		self.win = False
 		self.world_sprites = World_Sprites(self.window_params)
-		self.set_num_states()
 		state_index = self.get_state_index()
 		return state_index
 
@@ -105,7 +107,7 @@ class Highway_Environment:
 		new_agent_block_pos = [agent_block_pos[0] + action_values[0], 
 						       agent_block_pos[1] + action_values[1]]
 
-		# TODO: Clean this up
+		# Do not allow agent to go out of boundaries
 		if new_agent_block_pos[0] < 0:
 			new_agent_block_pos[0] = 0
 		if new_agent_block_pos[1] < 0:
@@ -137,26 +139,23 @@ class Highway_Environment:
 	# in a 9x9 grid.
 	def get_state_index(self):
 
-		agent_block_pos = self.world_sprites.agent.get_block_pos()
 		state_index_str = ""
+
+		# Begin the state index representation with a set of
+		# integers each indicating the x-pos of a vehicle.
 		for vehicle in self.world_sprites.vehicle_group:
 			block_x_pos = vehicle.get_block_pos()[0]
 			state_index_str = state_index_str + str(block_x_pos)
-
-		agent_x_str = str(agent_block_pos[0])
-		# if agent_block_pos[0] < 10:
-		# 	agent_x_str = "0" + agent_x_str
-
-		agent_y_str = str(agent_block_pos[1])
-		# if agent_block_pos[1] < 10:
-		# 	agent_y_str = "0" + agent_y_str
-
-		state_index_str = state_index_str + agent_x_str + agent_y_str
+		
+		# The final two digits will represnt the x and y position of the agent respectively
+		agent_block_pos = self.world_sprites.agent.get_block_pos()
+		state_index_str = state_index_str + str(agent_block_pos[0]) + str(agent_block_pos[1])
 
 		try:
+			# Convert State Index to integer
 			state_index = int(state_index_str)
-
 		except:
+			# Throw error if invalid (indicating state-transition is not working)
 			print("State Index {} is invalid".format(state_index_str))
 			quit()
 

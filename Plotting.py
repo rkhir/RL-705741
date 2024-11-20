@@ -49,8 +49,6 @@ def plot_percent_state_actions_visited_line_chart(trained_agents, episode_range,
 
     plt.savefig(filename + '_Visits.png')
 
-    return avg_percent_state_actions_visited, percent_states_visited_agents
-
 def plot_window_aggregates(trained_agents, params, episode_range, filename, plot_name):
 
     window_x_axis = params["NUM_EPISODES"] - params["WINDOW_SIZE"] + 1

@@ -3,14 +3,14 @@ import time
 import pygame as pg
 
 TIME_DELAY = 0.1
-DISPLAY = False
+DISPLAY = True
 
-def train_agent(environment, agent, exp_params, window_params):
-
+def train_agent(environment, agent, exp_params):
+	
 	for episode_number in range(0, exp_params["NUM_EPISODES"]):
 		
 		print("Episode {}".format(episode_number))
-		environment, agent, trajectory_path = generate_episode(environment, agent, window_params)
+		environment, agent, trajectory_path = generate_episode(environment, agent)
 
 		final_state = trajectory_path[-1][0][0]
 
@@ -18,12 +18,12 @@ def train_agent(environment, agent, exp_params, window_params):
 		agent.set_episodes_won(episode_number, final_state)
 		agent.set_episode_reward_sum(trajectory_path, episode_number)
 
-		# if episode_number == 980:
-		# 	window_params["DISPLAY"] = True
+		# if episode_number == 950:
+		# 	DISPLAY = True
 
 	return agent
 
-def generate_episode(environment, agent, window_params):
+def generate_episode(environment, agent):
 
 	frame = 0
 	game_end = False
