@@ -51,9 +51,7 @@ class Highway_Environment:
 		state_index = self.get_state_index()
 		return state_index
 
-	def set_num_states(self):
-
-		self.state_params = {}
+	def set_num_states(self):		
 
 		# Add digits based on vehicle x positions
 		num_states_str = ""
@@ -67,7 +65,11 @@ class Highway_Environment:
 		# Get the unused Y-States
 		unused_states = int(str(9-self.window_params["NUM_CAR_LANES"]))
 
+		# Number of goal states is equal to an entire width of blocks
+		# at the finish line
 		num_goal_states =  self.world_sprites.BLOCK_WIDTH
+
+		# A collision can occur at any block coordinate within the car lanes
 		num_collision_states = self.world_sprites.BLOCK_WIDTH*self.window_params["NUM_CAR_LANES"]
 
 		# Calculate used states: Remove Terminal States and unused states
@@ -78,6 +80,7 @@ class Highway_Environment:
 		self.total_used_states = total_used_states
 
 		# Set State Param Dict Values
+		self.state_params = {}
 		self.state_params["total_num_states"] = total_num_states
 		self.state_params["total_used_states"] = total_used_states
 		self.state_params["goal_y_value"] = self.goal_y_val
