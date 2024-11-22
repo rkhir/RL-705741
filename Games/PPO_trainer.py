@@ -1,6 +1,4 @@
-import sys
 import time
-import numpy as np
 import pygame as pg
 from Agents.PPO.ppoAgent import PpoAgent
 from environment.Environment import Highway_Environment
