@@ -5,12 +5,12 @@ import pygame as pg
 from Agents.Player import Player
 from Agents.Tabular.QAgent import QAgent
 
-from Environment.Environment import Highway_Environment
+from environment.Environment import Highway_Environment
 from Games.Q_Agent_Trainer import train_agent
 
 from Plotting import plot_percent_state_actions_visited_line_chart, plot_window_aggregates
-
-agent_type = "Q-Learning"
+from Games.PPO_trainer import train_ppo
+agent_type = "Q-L"
 
 
 # Configurable Experiment Parameters
@@ -24,7 +24,7 @@ exp_params["NUM_EPISODES"] = 1000
 
 # Configurable Window Parameters
 window_params = {}
-window_params["NUM_CAR_LANES"] = 4            # Controls Num Highway Y Blocks
+window_params["NUM_CAR_LANES"] = 10       # Controls Num Highway Y Blocks
 
 # Ignore for now
 plot_params = {}
@@ -37,16 +37,17 @@ def main():
 	pg.init()
 	environment = Highway_Environment(window_params)
 
-	if agent_type == "manual_control": 
+	if agent_type == "manual_control":
 		agent_class = Player()
 	elif agent_type == "Q-Learning":
 		agent_class = QAgent
 		trained_agents = train_agents(agent_class, environment, exp_params)
-		plot_percent_state_actions_visited_line_chart(trained_agents, 
-												percent_explore_plot_range, exp_params, 
-												experiment_name + "_Q", r"Q-Learning Agent % of State-Actions Visited", 
-												"Episode #", r"Percent of States Visited")
-
+		plot_percent_state_actions_visited_line_chart(trained_agents,
+													  percent_explore_plot_range, exp_params,
+													  experiment_name + "_Q", r"Q-Learning Agent % of State-Actions Visited",
+													  "Episode #", r"Percent of States Visited")
+	else:
+		train_ppo(environment)
 def train_agents(agent_class, environment, exp_params):
 	trained_agents = []
 	for agent_number in range(0, exp_params["NUM_AGENTS"]):
@@ -57,4 +58,4 @@ def train_agents(agent_class, environment, exp_params):
 
 
 if __name__ == "__main__":
-    main()
+	main()

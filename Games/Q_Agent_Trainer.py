@@ -1,6 +1,9 @@
 import sys
 import time
+import numpy as np
 import pygame as pg
+from Agents.PPO.ppoAgent import PpoAgent
+from environment.Environment import Highway_Environment
 
 TIME_DELAY = 0.1
 DISPLAY = True
@@ -8,7 +11,7 @@ DISPLAY = True
 def train_agent(environment, agent, exp_params):
 	
 	for episode_number in range(0, exp_params["NUM_EPISODES"]):
-		
+
 		print("Episode {}".format(episode_number))
 		environment, agent, trajectory_path = generate_episode(environment, agent)
 
@@ -23,17 +26,16 @@ def train_agent(environment, agent, exp_params):
 
 	return agent
 
-def generate_episode(environment, agent):
 
+def generate_episode(environment, agent):
 	frame = 0
 	game_end = False
 	trajectory_path = []
 
 	current_state = environment.reset()
 	while not game_end:
-		
 		# Drain event queue to not overload pygame - will freeze if not
-		drain_event_queue() 
+		drain_event_queue()
 
 		action = agent.select_action(current_state)
 		state_action = (current_state, action)
@@ -54,6 +56,9 @@ def generate_episode(environment, agent):
 			time.sleep(TIME_DELAY)
 
 	return environment, agent, trajectory_path
+
+
+
 
 def drain_event_queue():
 	# Drain Event Queue
