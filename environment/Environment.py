@@ -176,11 +176,15 @@ class Highway_Environment:
 		# integers each indicating the x-pos of a vehicle.
 		for vehicle in self.world_sprites.vehicle_group:
 			block_x_pos = vehicle.get_block_pos()[0]
+			block_x_pos = add_leading_zeros(self, str(block_x_pos), self.world_sprites.BLOCK_WIDTH)
 			state_index_str = state_index_str + str(block_x_pos)
 		
 		# The final two digits will represent the x and y position of the agent respectively
 		agent_block_pos = self.world_sprites.agent.get_block_pos()
-		state_index_str = state_index_str + str(agent_block_pos[0]) + str(agent_block_pos[1])
+		agent_x_block_pos = add_leading_zeros(self, str(agent_block_pos[0]), self.world_sprites.BLOCK_WIDTH)
+		agent_y_block_pos = add_leading_zeros(self, str(agent_block_pos[1]), self.world_sprites.BLOCK_WIDTH)
+
+		state_index_str = state_index_str + str(agent_x_block_pos) + str(agent_y_block_pos)
 
 		try:
 			# Convert State Index to integer
@@ -191,3 +195,8 @@ class Highway_Environment:
 			quit()
 
 		return state_index
+
+def add_leading_zeros(self, block_pos_str, block_pos_ub):
+	while len(block_pos_str) < len(block_pos_ub):
+		block_pos_str = "0" + block_pos_str
+	return block_pos_str
