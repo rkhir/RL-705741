@@ -1,5 +1,4 @@
-
-from World_Sprites import World_Sprites
+from environment.World_Sprites import World_Sprites
 
 # Color Definitions
 BLACK = (0, 0, 0)
@@ -10,48 +9,43 @@ GREEN = (0, 255, 0)
 STATUS_COLOR = (50, 50, 50)
 TEXT_COLOR = (255, 255, 255)
 
+
 class Highway_Environment:
+    collision_reward = -30  # Reward when vehicle is hit
+    goal_reward = 30  # Reward when goal is reached
+    move_reward = -1  # Reward when a square is traversed (no terminal state reached)
 
-	collision_reward = -30  # Reward when vehicle is hit
-	goal_reward = 30        # Reward when goal is reached
-	move_reward = -1        # Reward when a square is traversed (no terminal state reached)
+    def __init__(self, window_params):
+        self.window_params = window_params
 
-	def __init__(self, window_params):
+        self.score = 0
+        self.frame = 0
+        self.goal_y_val = 0
 
-		self.window_params = window_params
+        # Need to initialize world in order to set the number of states
+        self.world_sprites = World_Sprites(window_params)
+        self.set_num_states()
 
-		self.score = 0
-		self.frame = 0
-		self.goal_y_val = 0
+        self.BLOCK_WIDTH = self.world_sprites.BLOCK_WIDTH
+        self.BLOCK_HEIGHT = self.world_sprites.BLOCK_HEIGHT
 
-		# Need to initialize world in order to set the number of states
-		self.world_sprites = World_Sprites(window_params)
-		self.set_num_states()
+        # Actions Encoded as Integers
+        # 0 - Stay Put, 1-Up, 2-Right, 3-Down, 4-Left
+        self.actions = {0: (0, 0), 1: (0, -1), 2: (1, 0), 3: (0, 1), 4: (-1, 0)}
 
-		self.BLOCK_WIDTH = self.world_sprites.BLOCK_WIDTH
-		self.BLOCK_HEIGHT = self.world_sprites.BLOCK_HEIGHT
+        # Y coordinate that yields goal state
+        self.goal_y = 0
 
-		# Actions Encoded as Integers
-		# 0 - Stay Put, 1-Up, 2-Right, 3-Down, 4-Left
-		self.actions = {0: (0, 0),
-						1: (0, -1),
-						2: (1, 0),
-						3: (0, 1),
-						4: (-1, 0)}
+        # Initialize Environment
+        self.reset()
 
-		# Y coordinate that yields goal state
-		self.goal_y = 0
+    def reset(self):
+        self.win = False
+        self.world_sprites = World_Sprites(self.window_params)
+        state_index = self.get_state_index()
+        return state_index
 
-		# Initialize Environment
-		self.reset()
-
-	def reset(self):
-		self.win = False
-		self.world_sprites = World_Sprites(self.window_params)
-		state_index = self.get_state_index()
-		return state_index
-
-	"""
+    """
 	Determines number of states by taking the total possible states
 	and eliminating states that are not used by the Q-Function. 
 	 
@@ -61,136 +55,152 @@ class Highway_Environment:
 	The goal states are excluded as well which includes the goal and
 	a state for each collision.
 	"""
-	def set_num_states(self):
 
-		# Add digits based on vehicle x positions
-		num_states_str = ""
-		for vehicle_x_index in self.world_sprites.vehicle_group:
-			num_states_str = num_states_str + "9"
+    def set_num_states(self):
+        # Add digits based on vehicle x positions
+        num_states_str = ""
+        for vehicle_x_index in self.world_sprites.vehicle_group:
+            num_states_str = num_states_str + "9"
 
-		# Add digits based on agents xy position
-		total_num_states = num_states_str + "9" + "9"
-		total_num_states = int(total_num_states)
+        # Add digits based on agents xy position
+        total_num_states = num_states_str + "9" + "9"
+        total_num_states = int(total_num_states)
 
-		# Get the unused Y-States
-		unused_states = int(str(9-self.window_params["NUM_CAR_LANES"]))
+        # Get the unused Y-States
+        unused_states = int(str(9 - self.window_params["NUM_CAR_LANES"]))
 
-		# Number of goal states is equal to an entire width of blocks
-		# at the finish line
-		num_goal_states =  self.world_sprites.BLOCK_WIDTH
+        # Number of goal states is equal to an entire width of blocks
+        # at the finish line
+        num_goal_states = self.world_sprites.BLOCK_WIDTH
 
-		# A collision can occur at any block coordinate within the car lanes
-		num_collision_states = self.world_sprites.BLOCK_WIDTH*self.window_params["NUM_CAR_LANES"]
+        # A collision can occur at any block coordinate within the car lanes
+        num_collision_states = (
+            self.world_sprites.BLOCK_WIDTH * self.window_params["NUM_CAR_LANES"]
+        )
 
-		# Calculate used states: Remove Terminal States and unused states
-		# These are states that actions can be taken from
-		total_used_states = total_num_states - unused_states - num_goal_states - num_collision_states
+        # Calculate used states: Remove Terminal States and unused states
+        # These are states that actions can be taken from
+        total_used_states = (
+            total_num_states - unused_states - num_goal_states - num_collision_states
+        )
 
-		self.total_num_states = total_num_states
-		self.total_used_states = total_used_states
+        self.total_num_states = total_num_states
+        self.total_used_states = total_used_states
 
-		# Set State Param Dict Values
-		self.state_params = {}
-		self.state_params["total_num_states"] = total_num_states
-		self.state_params["total_used_states"] = total_used_states
-		self.state_params["goal_y_value"] = self.goal_y_val
+        # Set State Param Dict Values
+        self.state_params = {}
+        self.state_params["total_num_states"] = total_num_states
+        self.state_params["total_used_states"] = total_used_states
+        self.state_params["goal_y_value"] = self.goal_y_val
 
-	# print("     Total Number of States: {}".format(total_num_states))
-	# print("Total Number of Used States: {}".format(total_used_states))
+    # print("     Total Number of States: {}".format(total_num_states))
+    # print("Total Number of Used States: {}".format(total_used_states))
 
-	""" 
+    """ 
 	Function to call world sprites update world function and update the 
 	agent's position. The update world function takes care of 
 	updating the vehicle positions. 
 	"""
-	def update_sprite_locations(self, new_agent_block_pos):
-		self.world_sprites.update_world(new_agent_block_pos)
 
-	"""
+    def update_sprite_locations(self, new_agent_block_pos):
+        self.world_sprites.update_world(new_agent_block_pos)
+
+    """
 	Applies the action selected by the agent to the enviornment. The new position is 
 	applied to the agent and then collisions with vehicles are checked.
 	
 	"""
-	def execute_action(self, action: int):
 
-		# Get Current State
-		world = self.world_sprites
-		agent = world.agent
-		agent_block_pos = agent.get_block_pos()
+    def execute_action(self, action: int):
+        # Get Current State
+        world = self.world_sprites
+        agent = world.agent
+        agent_block_pos = agent.get_block_pos()
 
-		# Add Action Values to Position
-		action_values = self.actions[action]
-		new_agent_block_pos = [agent_block_pos[0] + action_values[0],
-							   agent_block_pos[1] + action_values[1]]
+        # Add Action Values to Position
+        action_values = self.actions[action]
+        new_agent_block_pos = [
+            agent_block_pos[0] + action_values[0],
+            agent_block_pos[1] + action_values[1],
+        ]
 
-		# Do not allow agent to go out of boundaries
-		if new_agent_block_pos[0] < 0:
-			new_agent_block_pos[0] = 0
-		if new_agent_block_pos[1] < 0:
-			new_agent_block_pos[1] = 0
-		if new_agent_block_pos[0] >= self.world_sprites.BLOCK_WIDTH-1:
-			new_agent_block_pos[0] = self.world_sprites.BLOCK_WIDTH-1
-		if new_agent_block_pos[1] >= self.world_sprites.BLOCK_HEIGHT-2:
-			new_agent_block_pos[1] = self.world_sprites.BLOCK_HEIGHT-2
+        # Do not allow agent to go out of boundaries
+        if new_agent_block_pos[0] < 0:
+            new_agent_block_pos[0] = 0
+        if new_agent_block_pos[1] < 0:
+            new_agent_block_pos[1] = 0
+        if new_agent_block_pos[0] >= self.world_sprites.BLOCK_WIDTH - 1:
+            new_agent_block_pos[0] = self.world_sprites.BLOCK_WIDTH - 1
+        if new_agent_block_pos[1] >= self.world_sprites.BLOCK_HEIGHT - 2:
+            new_agent_block_pos[1] = self.world_sprites.BLOCK_HEIGHT - 2
 
-		self.update_sprite_locations(new_agent_block_pos)
+        self.update_sprite_locations(new_agent_block_pos)
 
-		# Check collision of agent with the vehicles
-		collision = self.world_sprites.check_collisions()
+        # Check collision of agent with the vehicles
+        collision = self.world_sprites.check_collisions()
 
-		if collision:
-			# Vehicle collision, terminal state yielding negative reward
-			game_end = True
-			reward = self.collision_reward
-		elif new_agent_block_pos[1] == self.goal_y:
-			# Goal reached, terminal state yielding positive reward
-			game_end = True
-			self.win = True
-			reward = self.goal_reward
-		else:
-			# New square reached, non-terminal
-			game_end = False
-			reward = self.move_reward
+        if collision:
+            # Vehicle collision, terminal state yielding negative reward
+            game_end = True
+            reward = self.collision_reward
+        elif new_agent_block_pos[1] == self.goal_y:
+            # Goal reached, terminal state yielding positive reward
+            game_end = True
+            self.win = True
+            reward = self.goal_reward
+        else:
+            # New square reached, non-terminal
+            game_end = False
+            reward = self.move_reward
 
-		# Get the state index of the new world state
-		new_state_index = self.get_state_index()
+        # Get the state index of the new world state
+        new_state_index = self.get_state_index()
 
-		return new_state_index, reward, game_end
+        return new_state_index, reward, game_end
 
-	"""
+    """
 	If we keep block X and Y less than than, then state-transition
 	becomes alot easier. There is still an enormous amount of states
 	in a 9x9 grid.
 	"""
-	def get_state_index(self):
 
-		state_index_str = ""
+    def get_state_index(self):
+        state_index_str = ""
 
-		# Begin the state index representation with a set of
-		# integers each indicating the x-pos of a vehicle.
-		for vehicle in self.world_sprites.vehicle_group:
-			block_x_pos = vehicle.get_block_pos()[0]
-			block_x_pos = add_leading_zeros(self, str(block_x_pos), self.world_sprites.BLOCK_WIDTH)
-			state_index_str = state_index_str + str(block_x_pos)
+        # Begin the state index representation with a set of
+        # integers each indicating the x-pos of a vehicle.
+        for vehicle in self.world_sprites.vehicle_group:
+            block_x_pos = vehicle.get_block_pos()[0]
+            block_x_pos = add_leading_zeros(
+                self, str(block_x_pos), self.world_sprites.BLOCK_WIDTH
+            )
+            state_index_str = state_index_str + str(block_x_pos)
 
-		# The final two digits will represent the x and y position of the agent respectively
-		agent_block_pos = self.world_sprites.agent.get_block_pos()
-		agent_x_block_pos = add_leading_zeros(self, str(agent_block_pos[0]), self.world_sprites.BLOCK_WIDTH)
-		agent_y_block_pos = add_leading_zeros(self, str(agent_block_pos[1]), self.world_sprites.BLOCK_WIDTH)
+        # The final two digits will represent the x and y position of the agent respectively
+        agent_block_pos = self.world_sprites.agent.get_block_pos()
+        agent_x_block_pos = add_leading_zeros(
+            self, str(agent_block_pos[0]), self.world_sprites.BLOCK_WIDTH
+        )
+        agent_y_block_pos = add_leading_zeros(
+            self, str(agent_block_pos[1]), self.world_sprites.BLOCK_WIDTH
+        )
 
-		state_index_str = state_index_str + str(agent_x_block_pos) + str(agent_y_block_pos)
+        state_index_str = (
+            state_index_str + str(agent_x_block_pos) + str(agent_y_block_pos)
+        )
 
-		try:
-			# Convert State Index to integer
-			state_index = int(state_index_str)
-		except:
-			# Throw error if invalid (indicating state-transition is not working)
-			print("State Index {} is invalid".format(state_index_str))
-			quit()
+        try:
+            # Convert State Index to integer
+            state_index = int(state_index_str)
+        except:
+            # Throw error if invalid (indicating state-transition is not working)
+            print("State Index {} is invalid".format(state_index_str))
+            quit()
 
-		return state_index
+        return state_index
+
 
 def add_leading_zeros(self, block_pos_str, block_pos_ub):
-	while len(block_pos_str) < len(block_pos_ub):
-		block_pos_str = "0" + block_pos_str
-	return block_pos_str
+    while len(block_pos_str) < len(str(block_pos_ub -1)):
+        block_pos_str = "0" + block_pos_str
+    return block_pos_str

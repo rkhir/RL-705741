@@ -1,17 +1,16 @@
 import numpy as np
 
-class QAgent:
 
+class QAgent:
     alpha = 0.1
     gamma = 0.9
     epsilon = 0.2
     window_size = 2
 
     anneal_epsilon = False
-    beta = 1*10**-3
+    beta = 1 * 10**-3
 
     def __init__(self, params, state_params):
-
         self.num_episodes = params["NUM_EPISODES"]
         self.window_size = params["WINDOW_SIZE"]
 
@@ -37,25 +36,28 @@ class QAgent:
         return self.number_of_actions
 
     def reset(self):
-
         self.q = np.zeros((self.num_of_states, self.number_of_actions), dtype="float64")
 
         self.cum_episode_reward = np.zeros((self.num_episodes, 2), dtype="float64")
         self.episode_wins = np.zeros((self.num_episodes, 2), dtype="float64")
         self.percent_wins = np.zeros((self.num_episodes, 2), dtype="float64")
-        self.states_actions_visited = np.zeros((self.num_of_states, self.number_of_actions), dtype="float64")
+        self.states_actions_visited = np.zeros(
+            (self.num_of_states, self.number_of_actions), dtype="float64"
+        )
 
         window_x_axis = self.num_episodes - self.window_size + 1
         self.window_reward_avg = np.zeros((window_x_axis, 2), dtype="float64")
         self.window_perc_win_avg = np.zeros((window_x_axis, 2), dtype="float64")
 
-        self.perc_state_actions_visited = np.zeros((self.num_episodes, 2), dtype="float64")
+        self.perc_state_actions_visited = np.zeros(
+            (self.num_episodes, 2), dtype="float64"
+        )
 
     # Epsilon Greedy Action Selection
     def select_action(self, state):
         self.turn += 1
         self.state = state
-        actions = self.q[state, ]
+        actions = self.q[state,]
         action = self.e_greedy(actions)
         self.action = action
         return action
@@ -75,14 +77,15 @@ class QAgent:
     #     self.epsilon = self.epsilon*math.exp(-self.beta*episode_number)
 
     def update_q(self, current_state, action, new_state, reward):
-
         current_q_value = self.q[current_state][action]
         next_state_action_qvals = self.q[new_state]
 
         max_next_action = np.argmax(next_state_action_qvals)
         max_next_q = next_state_action_qvals[max_next_action]
 
-        current_q = current_q_value + self.alpha*(reward + self.gamma*max_next_q - current_q_value)
+        current_q = current_q_value + self.alpha * (
+            reward + self.gamma * max_next_q - current_q_value
+        )
 
         self.q[current_state][action] = current_q
 
@@ -92,7 +95,9 @@ class QAgent:
 
     def set_perc_state_actions_visited(self, episode):
         self.perc_state_actions_visited[episode][0] = episode
-        self.perc_state_actions_visited[episode][1] = np.sum(self.states_actions_visited[:][:][:][:][:][:])/(self.number_of_actions*(self.total_used_states))
+        self.perc_state_actions_visited[episode][1] = np.sum(
+            self.states_actions_visited[:][:][:][:][:][:]
+        ) / (self.number_of_actions * (self.total_used_states))
 
     def set_episodes_won(self, episode, final_state):
         self.episode_wins[episode][0] = episode
@@ -109,7 +114,6 @@ class QAgent:
         self.cum_episode_reward[episode][1] = reward_sum
 
     def set_window_reward_avg(self):
-
         # Get list of episode rewards and reverse
         episode_rewards = self.cum_episode_reward[:, 1]
 
@@ -117,16 +121,18 @@ class QAgent:
         reversed_rewards.reverse()
 
         # Window average over "next" 30 episodes. Reverse to convert back to previous episodes.
-        window_rewards = np.convolve(reversed_rewards, np.ones(self.window_size, dtype=int), 'valid').tolist()
+        window_rewards = np.convolve(
+            reversed_rewards, np.ones(self.window_size, dtype=int), "valid"
+        ).tolist()
         window_rewards.reverse()
 
         # Store results in numpy array
-        self.window_reward_avg[:, 0] = np.arange(self.window_size-1, self.num_episodes)
-        self.window_reward_avg[:, 1] = np.array(window_rewards)/self.window_size
-
+        self.window_reward_avg[:, 0] = np.arange(
+            self.window_size - 1, self.num_episodes
+        )
+        self.window_reward_avg[:, 1] = np.array(window_rewards) / self.window_size
 
     def set_window_perc_win_avg(self):
-
         # Get list of episode rewards and reverse
         episode_wins = self.episode_wins[:, 1]
 
@@ -134,9 +140,13 @@ class QAgent:
         reversed_wins.reverse()
 
         # Window average over "next" 30 episodes. Reverse to convert back to previous episodes.
-        window_wins = np.convolve(reversed_wins, np.ones(self.window_size, dtype=int), 'valid').tolist()
+        window_wins = np.convolve(
+            reversed_wins, np.ones(self.window_size, dtype=int), "valid"
+        ).tolist()
         window_wins.reverse()
 
         # Store results in numpy array
-        self.window_perc_win_avg[:, 0] = np.arange(self.window_size-1, self.num_episodes)
-        self.window_perc_win_avg[:, 1] = np.array(window_wins)/self.window_size
+        self.window_perc_win_avg[:, 0] = np.arange(
+            self.window_size - 1, self.num_episodes
+        )
+        self.window_perc_win_avg[:, 1] = np.array(window_wins) / self.window_size
