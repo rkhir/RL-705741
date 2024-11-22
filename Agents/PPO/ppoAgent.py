@@ -115,6 +115,70 @@ class ExperienceQueue:
 		return len(self.buffer)
 
 
+class PPOMetrics:
+	def __init__(self):
+		self.episode_metrics = {
+			'episode_rewards': [],
+			'episode_lengths': [],
+			'episode_success': []
+		}
+
+		self.training_metrics = {
+			'actor_losses': [],
+			'critic_losses': [],
+			'total_losses': [],
+			'entropy': [],
+			'value_estimates': [],
+			'advantages': [],
+			'prob_ratios': []
+		}
+
+		self.action_metrics = {
+			'action_distributions': [],
+			'action_probs': [],
+			'action_entropy': []
+		}
+
+		self.state_metrics = {
+			'state_values': [],
+			'state_value_error': []
+		}
+
+	def update_episode_metrics(self, reward, length, success=None):
+		self.episode_metrics['episode_rewards'].append(reward)
+		self.episode_metrics['episode_lengths'].append(length)
+		self.episode_metrics['episode_success'].append(success)
+
+	def update_training_metrics(self, actor_loss, critic_loss, total_loss,
+								entropy, values, advantages, prob_ratios):
+		self.training_metrics['actor_losses'].append(actor_loss)
+		self.training_metrics['critic_losses'].append(critic_loss)
+		self.training_metrics['total_losses'].append(total_loss)
+		self.training_metrics['entropy'].append(entropy)
+		self.training_metrics['value_estimates'].append(values.mean().item())
+		self.training_metrics['advantages'].append(advantages.mean().item())
+		self.training_metrics['prob_ratios'].append(prob_ratios.mean().item())
+
+	def update_action_metrics(self, action_dist, action_prob, entropy):
+		self.action_metrics['action_distributions'].append(action_dist)
+		self.action_metrics['action_probs'].append(action_prob)
+		self.action_metrics['action_entropy'].append(entropy)
+
+	def get_metric_summary(self, window_size=100):
+		recent_rewards = self.episode_metrics['episode_rewards'][-window_size:]
+		return {
+			'mean_reward': np.mean(recent_rewards),
+			'std_reward': np.std(recent_rewards),
+			'max_reward': np.max(recent_rewards),
+			'min_reward': np.min(recent_rewards),
+			'mean_length': np.mean(self.episode_metrics['episode_lengths'][-window_size:]),
+			'mean_actor_loss': np.mean(self.training_metrics['actor_losses'][-window_size:]),
+			'mean_critic_loss': np.mean(self.training_metrics['critic_losses'][-window_size:]),
+			'mean_entropy': np.mean(self.training_metrics['entropy'][-window_size:]),
+			'mean_eps_re': np.sum(self.episode_metrics['episode_success'])
+		}
+
+
 class PpoAgent:
 	def __init__(
 		self,
@@ -133,12 +197,13 @@ class PpoAgent:
 		self.critic = CriticNetwork(input_dims, alpha)
 		self.batch_size = batch_size
 		self.experience_q = ExperienceQueue(batch_size=batch_size)
+		self.agent_metrics = PPOMetrics()
 
 	def add_experience(self, state, action, probs, values, reward, done):
 		self.experience_q.add_experience(state, action, probs, values, reward, done)
 
 	def get_action(self, observation):
-		state = T.tensor([observation], dtype=T.float32).to(self.actor.device)
+		state = T.tensor(np.array(observation), dtype=T.float32).to(self.actor.device)
 
 		dist = self.actor(state)
 		value = self.critic(state)
@@ -147,6 +212,12 @@ class PpoAgent:
 		probs = T.squeeze(dist.log_prob(action)).item()
 		action = T.squeeze(action).item()
 		value = T.squeeze(value).item()
+
+		self.agent_metrics.update_action_metrics(
+			action_dist=dist.probs.detach().cpu().numpy(),
+			action_prob=probs,
+			entropy=dist.entropy()
+		)
 
 		return action, probs, value
 
@@ -239,6 +310,16 @@ class PpoAgent:
 				# apply changes
 				self.actor.optimizer.step()
 				self.critic.optimizer.step()
+
+				self.agent_metrics.update_training_metrics(
+					actor_loss=actor_loss.item(),
+					critic_loss=critic_loss.item(),
+					total_loss=total_loss.item(),
+					entropy=dist.entropy().mean().item(),
+					values=critic_value,
+					advantages=advantages[batch],
+					prob_ratios=prob_ratio
+				)
 
 		# Clear memory after updating
 		self.experience_q.reset_queues()

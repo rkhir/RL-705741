@@ -46,7 +46,6 @@ class World_Sprites():
                                         self.WINDOW_HEIGHT))
 
 
-
         # Status displays the episode parameters
         self.status_surface = pg.Surface((self.WINDOW_WIDTH,
                                           self.BLOCK_SIZE))
