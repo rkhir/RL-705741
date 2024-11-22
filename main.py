@@ -1,6 +1,3 @@
-import sys
-import random
-
 import pygame as pg
 from Agents.Player import Player
 from Agents.Tabular.QAgent import QAgent
