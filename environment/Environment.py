@@ -1,4 +1,4 @@
-from environment.World_Sprites import World_Sprites
+from Environment.World_Sprites import World_Sprites
 
 # Color Definitions
 BLACK = (0, 0, 0)
@@ -11,11 +11,13 @@ TEXT_COLOR = (255, 255, 255)
 
 
 class Highway_Environment:
+
     collision_reward = -30  # Reward when vehicle is hit
     goal_reward = 30  # Reward when goal is reached
     move_reward = -1  # Reward when a square is traversed (no terminal state reached)
 
     def __init__(self, window_params):
+
         self.window_params = window_params
 
         self.score = 0
@@ -57,6 +59,7 @@ class Highway_Environment:
 	"""
 
     def set_num_states(self):
+
         # Add digits based on vehicle x positions
         num_states_str = ""
         for vehicle_x_index in self.world_sprites.vehicle_group:
@@ -112,6 +115,7 @@ class Highway_Environment:
 	"""
 
     def execute_action(self, action: int):
+
         # Get Current State
         world = self.world_sprites
         agent = world.agent
@@ -165,24 +169,24 @@ class Highway_Environment:
 	"""
 
     def get_state_index(self):
+
         state_index_str = ""
 
         # Begin the state index representation with a set of
         # integers each indicating the x-pos of a vehicle.
         for vehicle in self.world_sprites.vehicle_group:
             block_x_pos = vehicle.get_block_pos()[0]
-            block_x_pos = add_leading_zeros(
-                self, str(block_x_pos), self.world_sprites.BLOCK_WIDTH
-            )
+            block_x_pos = self.add_leading_zeros(str(block_x_pos), self.world_sprites.BLOCK_WIDTH-1)
             state_index_str = state_index_str + str(block_x_pos)
 
         # The final two digits will represent the x and y position of the agent respectively
         agent_block_pos = self.world_sprites.agent.get_block_pos()
-        agent_x_block_pos = add_leading_zeros(
-            self, str(agent_block_pos[0]), self.world_sprites.BLOCK_WIDTH
+        agent_x_block_pos = self.add_leading_zeros(
+            str(agent_block_pos[0]), self.world_sprites.BLOCK_WIDTH - 1
         )
-        agent_y_block_pos = add_leading_zeros(
-            self, str(agent_block_pos[1]), self.world_sprites.BLOCK_WIDTH
+
+        agent_y_block_pos = self.add_leading_zeros(
+            str(agent_block_pos[1]), self.world_sprites.HIGHWAY_BLOCK_HEIGHT - 1
         )
 
         state_index_str = (
@@ -196,11 +200,11 @@ class Highway_Environment:
             # Throw error if invalid (indicating state-transition is not working)
             print("State Index {} is invalid".format(state_index_str))
             quit()
-
+        
         return state_index
 
 
-def add_leading_zeros(self, block_pos_str, block_pos_ub):
-    while len(block_pos_str) < len(str(block_pos_ub -1)):
-        block_pos_str = "0" + block_pos_str
-    return block_pos_str
+    def add_leading_zeros(self, block_pos_str, block_pos_ub):
+        while len(block_pos_str) < len(str(block_pos_ub)):
+            block_pos_str = "0" + block_pos_str
+        return block_pos_str
