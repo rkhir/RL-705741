@@ -193,15 +193,15 @@ class Highway_Environment:
             state_index_str + str(agent_x_block_pos) + str(agent_y_block_pos)
         )
 
-        try:
-            # Convert State Index to integer
-            state_index = int(state_index_str)
-        except:
-            # Throw error if invalid (indicating state-transition is not working)
-            print("State Index {} is invalid".format(state_index_str))
-            quit()
+        # try:
+        #     # Convert State Index to integer
+        #     state_index = int(state_index_str)
+        # except:
+        #     # Throw error if invalid (indicating state-transition is not working)
+        #     print("State Index {} is invalid".format(state_index_str))
+        #     quit()
         
-        return state_index
+        return state_index_str
 
 
     def add_leading_zeros(self, block_pos_str, block_pos_ub):
