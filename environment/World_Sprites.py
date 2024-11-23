@@ -75,7 +75,6 @@ class World_Sprites:
 
         # Display Groups
         self.draw_game_elements()
-        self.draw_status_bar()
 
         pg.display.update()
 
