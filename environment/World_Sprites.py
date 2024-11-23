@@ -75,7 +75,7 @@ class World_Sprites:
 
         # Display Groups
         self.draw_game_elements()
-
+        self.draw_status_bar()
         pg.display.update()
 
     def update_world(self, agent_pos):
@@ -91,7 +91,6 @@ class World_Sprites:
 
         # Render New Positions
         self.draw_game_elements()
-        self.draw_status_bar()
 
     def update_score(self):
         # Update Score Here
