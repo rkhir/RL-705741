@@ -147,6 +147,7 @@ class World_Sprites:
                 y_pos,
                 self.BLOCK_SIZE,
                 self.BLOCK_WIDTH,
+                self.HIGHWAY_BLOCK_HEIGHT,
                 vehicle_number,
                 car_type=random.randint(0, 2),
             )
@@ -216,7 +217,7 @@ class MovingVehicle(pg.sprite.Sprite):
     VEHICLE_SPEED_MIN = 50
     VEHICLE_SPEED_MAX = 70
 
-    def __init__(self, y_pos, block_size, block_width, vehicle_number, car_type=0):
+    def __init__(self, y_pos, block_size, block_width, highway_block_height, vehicle_number, car_type=0):
 
         self.vehicle_number = vehicle_number
 
@@ -229,6 +230,13 @@ class MovingVehicle(pg.sprite.Sprite):
         self.BLOCK_SIZE = block_size
         self.BLOCK_WIDTH = block_width
         self.WINDOW_WIDTH = self.BLOCK_WIDTH * self.BLOCK_SIZE
+        self.HIGHWAY_BLOCK_HEIGHT = highway_block_height
+
+        # Set Positions
+        self.x_block_pos = random.randint(0, self.BLOCK_WIDTH - 1)
+        self.y_block_pos = y_pos // self.BLOCK_SIZE
+
+        self.x_pos = self.x_block_pos * self.BLOCK_SIZE
 
         # Set Image
         if self.images is None:
@@ -237,15 +245,13 @@ class MovingVehicle(pg.sprite.Sprite):
         self.car_type = car_type % len(self.images["right"])
 
         # TODO: Decide on which lanes are left/right, need scheme (or random)
-        direction = random.choice(["left", "right"])
+        # direction = random.choice(["left", "right"])
+        if self.y_block_pos <= self.HIGHWAY_BLOCK_HEIGHT // 2:
+            direction = "left"
+        else:
+            direction = "right"
         self.image = self.images[direction][self.car_type]
         self.rect = self.image.get_rect()
-
-        # Set Positions
-        self.x_block_pos = random.randint(0, self.BLOCK_WIDTH - 1)
-        self.y_block_pos = y_pos // self.BLOCK_SIZE
-
-        self.x_pos = self.x_block_pos * self.BLOCK_SIZE
 
         set_rect_pos(
             self.rect,
