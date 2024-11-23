@@ -3,7 +3,7 @@ import pygame as pg
 
 
 TIME_DELAY = 0.1
-DISPLAY = True
+DISPLAY = False
 
 
 def train_agent(environment, agent, exp_params):
@@ -28,7 +28,8 @@ def generate_episode(environment, agent):
     game_end = False
     trajectory_path = []
 
-    current_state = environment.reset()
+    current_state_str = environment.reset()
+    current_state = int(current_state_str)
     while not game_end:
         # Drain event queue to not overload pygame - will freeze if not
         drain_event_queue()
@@ -36,7 +37,8 @@ def generate_episode(environment, agent):
         action = agent.select_action(current_state)
         state_action = (current_state, action)
 
-        new_state, reward, game_end = environment.execute_action(action)
+        new_state_str, reward, game_end = environment.execute_action(action)
+        new_state = int(new_state_str)
 
         agent.update_q(current_state, action, new_state, reward)
 
@@ -45,6 +47,7 @@ def generate_episode(environment, agent):
 
         current_state = new_state
 
+        environment.world_sprites.draw_status_bar(get_current_reward_sum(trajectory_path))
         frame = frame + 1
 
         if DISPLAY:
@@ -53,6 +56,11 @@ def generate_episode(environment, agent):
 
     return environment, agent, trajectory_path
 
+def get_current_reward_sum(trajectory_path):
+    reward_sum = 0
+    for move in trajectory_path:
+        reward_sum = reward_sum + move[1]
+    return reward_sum
 
 def drain_event_queue():
     # Drain Event Queue
