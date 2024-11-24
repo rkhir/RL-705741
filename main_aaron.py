@@ -12,7 +12,6 @@ from Games.PPO_trainer import train_ppo
 
 from Results.Post_Processing import write_merged_results_files
 
-
 experiment_name = "Exp1"
 agent_type = "Q-Learning"
 results_dir = "Results"
@@ -22,9 +21,13 @@ exp_params = {}
 exp_params["NUM_AGENTS"] = 3
 exp_params["WINDOW_SIZE"] = 30
 exp_params["NUM_EPISODES"] = 50
+
+
+# Directories
 exp_params["AGENT_TYPE"] = agent_type
 exp_params["EXP_NAME"] = experiment_name
-exp_params["OUTPUT_DIR"] = os.path.join(os.getcwd(), results_dir, experiment_name, agent_type)
+exp_params["EXPERIMENT_DIR"] = os.path.join(os.getcwd(), results_dir, experiment_name)
+exp_params["OUTPUT_DIR"] = os.path.join(exp_params["EXPERIMENT_DIR"], agent_type)
 
 # Configurable Window Parameters
 window_params = {}
@@ -35,13 +38,17 @@ def main():
 
     # Create output directory
     try:
+        os.mkdir(exp_params["EXPERIMENT_DIR"])
+    except FileExistsError:
+        pass
+    try:
         os.mkdir(exp_params["OUTPUT_DIR"])
     except FileExistsError:
         pass
 
     # Write Parameter File
     exper_params_file = os.path.join(exp_params["OUTPUT_DIR"], 'experiment_params.json')
-    with open(exper_params_file, 'a') as fp:
+    with open(exper_params_file, 'w') as fp:
         json.dump(exp_params, fp)
 
     # Initialize pygame and environment
