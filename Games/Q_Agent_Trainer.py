@@ -2,28 +2,36 @@ import time
 import pygame as pg
 
 
-TIME_DELAY = 0.1
+TIME_DELAY = 0.05
 DISPLAY = False
 
 
 def train_agent(environment, agent, exp_params):
+    
+    display = False
     for episode_number in range(0, exp_params["NUM_EPISODES"]):
+
         print("Episode {}".format(episode_number))
-        environment, agent, trajectory_path = generate_episode(environment, agent)
+        display = toggle_display(display)
+        environment, agent, trajectory_path = generate_episode(environment, agent, display)
 
         final_state = trajectory_path[-1][0][0]
 
         agent.set_perc_state_actions_visited(episode_number)
         agent.set_episodes_won(episode_number, final_state)
         agent.set_episode_reward_sum(trajectory_path, episode_number)
-
         # if episode_number == 950:
         # 	DISPLAY = True
 
+        toggle_display(display)
+
+    agent.set_window_perc_win_avg()
+    agent.set_window_reward_avg()
     return agent
 
 
-def generate_episode(environment, agent):
+def generate_episode(environment, agent, display):
+    
     frame = 0
     game_end = False
     trajectory_path = []
@@ -31,6 +39,7 @@ def generate_episode(environment, agent):
     current_state_str = environment.reset()
     current_state = int(current_state_str)
     while not game_end:
+    
         # Drain event queue to not overload pygame - will freeze if not
         drain_event_queue()
 
@@ -44,15 +53,21 @@ def generate_episode(environment, agent):
 
         trajectory_path.append((state_action, reward))
         agent.set_state_action_visited(current_state, action)
-
+        
         current_state = new_state
 
         environment.world_sprites.draw_status_bar(get_current_reward_sum(trajectory_path))
         frame = frame + 1
 
-        if DISPLAY:
-            pg.display.update()
+        display = toggle_display(display)
+        if display:
+            pg.display.update()     
             time.sleep(TIME_DELAY)
+
+    # Append final state
+    final_reward = 0
+    state_action = (current_state, )
+    trajectory_path.append((state_action, final_reward))
 
     return environment, agent, trajectory_path
 
@@ -66,4 +81,14 @@ def drain_event_queue():
     # Drain Event Queue
     for event in pg.event.get():
         if event.type == pg.QUIT:
-            return
+            return False
+
+def toggle_display(display: bool):
+    # Drain Event Queue
+    for event in pg.event.get():
+        if event.type == pg.KEYDOWN:
+            if display:
+                return False
+            else:
+                return True
+    return display

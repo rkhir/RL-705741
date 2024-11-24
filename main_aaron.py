@@ -19,20 +19,23 @@ experiment_name = "Exp1"
 
 # Configurable experiment parameters
 exp_params = {}
-exp_params["NUM_AGENTS"] = 10
-exp_params["WINDOW_SIZE"] = 3
-exp_params["NUM_EPISODES"] = 2000
+exp_params["NUM_AGENTS"] = 2
+exp_params["WINDOW_SIZE"] = 30
+exp_params["NUM_EPISODES"] = 500
+exp_params["AGENT_TYPE"] = agent_type
 
 # Configurable Window Parameters
 window_params = {}
-window_params["NUM_CAR_LANES"] = 2  # Controls Num Highway Y Blocks
+window_params["NUM_CAR_LANES"] = 6  # Controls Num Highway Y Blocks
 
 # Ignore for now
-plot_params = {}
-plot_params["WINDOW_SIZE"] = exp_params["WINDOW_SIZE"]
-percent_explore_plot_range = (0, exp_params["NUM_EPISODES"])
-aggregates_plot_range = (0, plot_params)
+# plot_params = {}
+# plot_params["WINDOW_SIZE"] = exp_params["WINDOW_SIZE"]
+# plot_params["NUM_EPISODES"] = exp_params["NUM_EPISODES"]
+# plot_params["NUM_AGENTS"] = exp_params["NUM_AGENTS"]
 
+percent_explore_plot_range = (0, exp_params["NUM_EPISODES"])
+aggregates_plot_range = (0, exp_params["NUM_EPISODES"]-exp_params["WINDOW_SIZE"])
 
 def main():
     pg.init()
@@ -52,8 +55,18 @@ def main():
             "Episode #",
             r"Percent of States Visited",
         )
-    else:
-        train_ppo(environment)
+        plot_window_aggregates(
+            trained_agents,
+            exp_params,
+            aggregates_plot_range,
+            experiment_name + "_Q",
+            r"Q-Learning Agent Window Aggregates For Previous 30 Episodes",
+        )
+
+
+
+    # else:
+    #     train_ppo(environment)
 
 
 def train_agents(agent_class, environment, exp_params):

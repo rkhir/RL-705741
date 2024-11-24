@@ -35,9 +35,6 @@ class Highway_Environment:
         # 0 - Stay Put, 1-Up, 2-Right, 3-Down, 4-Left
         self.actions = {0: (0, 0), 1: (0, -1), 2: (1, 0), 3: (0, 1), 4: (-1, 0)}
 
-        # Y coordinate that yields goal state
-        self.goal_y = 0
-
         # Initialize Environment
         self.reset()
 
@@ -147,7 +144,7 @@ class Highway_Environment:
             # Vehicle collision, terminal state yielding negative reward
             game_end = True
             reward = self.collision_reward
-        elif new_agent_block_pos[1] == self.goal_y:
+        elif new_agent_block_pos[1] == self.goal_y_val:
             # Goal reached, terminal state yielding positive reward
             game_end = True
             self.win = True
