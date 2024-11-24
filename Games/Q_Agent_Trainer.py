@@ -1,12 +1,18 @@
+
+import os
 import time
+import json
+
+import numpy as np
 import pygame as pg
 
+from Results.Post_Processing import write_agent_results
 
 TIME_DELAY = 0.05
 DISPLAY = False
 
 
-def train_agent(environment, agent, exp_params):
+def train_agent(environment, agent, agent_number, exp_params):
     
     display = False
     for episode_number in range(0, exp_params["NUM_EPISODES"]):
@@ -20,14 +26,14 @@ def train_agent(environment, agent, exp_params):
         agent.set_perc_state_actions_visited(episode_number)
         agent.set_episodes_won(episode_number, final_state)
         agent.set_episode_reward_sum(trajectory_path, episode_number)
-        # if episode_number == 950:
-        # 	DISPLAY = True
 
         toggle_display(display)
 
     agent.set_window_perc_win_avg()
     agent.set_window_reward_avg()
-    return agent
+
+    write_agent_results(agent, agent_number, exp_params["OUTPUT_DIR"])
+
 
 
 def generate_episode(environment, agent, display):

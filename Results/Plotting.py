@@ -7,6 +7,63 @@ from scipy import stats
 from statsmodels.stats.weightstats import ztest as ztest
 
 
+# plot_params = {}
+# plot_params["WINDOW_SIZE"] = exp_params["WINDOW_SIZE"]
+# plot_params["NUM_EPISODES"] = exp_params["NUM_EPISODES"]
+# plot_params["NUM_AGENTS"] = exp_params["NUM_AGENTS"]
+
+# percent_explore_plot_range = (0, exp_params["NUM_EPISODES"])
+# aggregates_plot_range = (0, exp_params["NUM_EPISODES"]-exp_params["WINDOW_SIZE"])
+
+# plot_percent_state_actions_visited_line_chart(
+#     trained_agents,
+#     percent_explore_plot_range,
+#     exp_params,
+#     experiment_name + "_Q",
+#     r"Q-Learning Agent % of State-Actions Visited",
+#     "Episode #",
+#     r"Percent of States Visited",
+# )
+# plot_window_aggregates(
+#     trained_agents,
+#     exp_params,
+#     aggregates_plot_range,
+#     experiment_name + "_Q",
+#     r"Q-Learning Agent Window Aggregates For Previous 30 Episodes",
+# )
+
+
+def main():
+
+
+
+
+
+    pass
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 def plot_percent_state_actions_visited_line_chart(
     trained_agents, episode_range, params, filename, plot_name, x_label, y_label
 ):
@@ -199,3 +256,7 @@ def plot_window_aggregates(trained_agents, params, episode_range, filename, plot
     plt.savefig(filename + "_Window.png")
 
     return window_perc_win_avg, window_reward_avg, perc_win_agents, cum_reward_agents
+
+
+if __name__ == "__main__":
+    main()
