@@ -90,10 +90,10 @@ def plot_window_aggregates(trained_agents, params, episode_range, filename, plot
     fig, axs = plt.subplots(2, figsize=(15, 10))
 
     perc_win_agents = np.zeros(
-        (params["NUM_EPISODES"], params["num_agents"]), dtype="float64"
+        (params["NUM_EPISODES"], params["NUM_AGENTS"]), dtype="float64"
     )
     cum_reward_agents = np.zeros(
-        (params["NUM_EPISODES"], params["num_agents"]), dtype="float64"
+        (params["NUM_EPISODES"], params["NUM_AGENTS"]), dtype="float64"
     )
     for agent_number, agent in enumerate(trained_agents):
         window_perc_win_avg = window_perc_win_avg + agent.window_perc_win_avg

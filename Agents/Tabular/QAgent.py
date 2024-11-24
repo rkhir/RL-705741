@@ -101,7 +101,7 @@ class QAgent:
 
     def set_episodes_won(self, episode, final_state):
         self.episode_wins[episode][0] = episode
-        if str(final_state)[0] == 9:
+        if int(str(final_state)[-1]) == self.goal_y_val:
             self.episode_wins[episode][1] = 1
         else:
             self.episode_wins[episode][1] = 0
