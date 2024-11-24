@@ -8,6 +8,8 @@ import torch as T
 import torch.nn as nn
 import torch.optim as optim
 from torch.distributions.categorical import Categorical
+import matplotlib.pyplot as plt
+import seaborn as sns
 
 
 class ActorNetwork(nn.Module):
@@ -37,6 +39,61 @@ class ActorNetwork(nn.Module):
 
     def load_state(self):
         self.load_state_dict(T.load(self.save_file_path))
+
+
+class MetricsVisualizer:
+    def __init__(self, metrics):
+        self.metrics = metrics
+
+    def plot_training_curves(self, window=100):
+        fig, axs = plt.subplots(2, 2, figsize=(15, 10))
+
+        # Rewards
+        rewards = self.metrics.episode_metrics["episode_rewards"]
+        smoothed_rewards = np.convolve(rewards, np.ones(window) / window, mode="valid")
+        axs[0, 0].plot(smoothed_rewards)
+        axs[0, 0].set_title("Average Episode Reward")
+
+        # Losses
+        axs[0, 1].plot(self.metrics.training_metrics["actor_losses"], label="Actor")
+        axs[0, 1].plot(self.metrics.training_metrics["critic_losses"], label="Critic")
+        axs[0, 1].set_title("Losses")
+        axs[0, 1].legend()
+
+        # Value Estimates
+        axs[1, 0].plot(self.metrics.training_metrics["value_estimates"])
+        axs[1, 0].set_title("Value Estimates")
+
+        # Action Distribution
+        action_dist = np.array(self.metrics.action_metrics["action_distributions"])
+        sns.heatmap(action_dist.T, ax=axs[1, 1], cmap="Blues")
+        axs[1, 1].set_title("Action Distribution Over Time")
+
+        plt.tight_layout()
+        return fig
+
+    def plot_advanced_metrics(self):
+        fig, axs = plt.subplots(2, 2, figsize=(15, 10))
+
+        # Entropy
+        axs[0, 0].plot(self.metrics.training_metrics["entropy"])
+        axs[0, 0].set_title("Policy Entropy")
+
+        # Advantage Distribution
+        advantages = self.metrics.training_metrics["advantages"]
+        axs[0, 1].hist(advantages, bins=50)
+        axs[0, 1].set_title("Advantage Distribution")
+
+        # Episode Lengths
+        axs[1, 0].plot(self.metrics.episode_metrics["episode_lengths"])
+        axs[1, 0].set_title("Episode Lengths")
+
+        # Probability Ratios
+        axs[1, 1].hist(self.metrics.training_metrics["prob_ratios"], bins=50)
+        axs[1, 1].set_title("Probability Ratios")
+
+        plt.tight_layout()
+        return fig
 
 
 class CriticNetwork(nn.Module):

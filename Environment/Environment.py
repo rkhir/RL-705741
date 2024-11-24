@@ -1,4 +1,4 @@
-from Environment.World_Sprites import World_Sprites
+from environment.World_Sprites import World_Sprites
 
 # Color Definitions
 BLACK = (0, 0, 0)
@@ -12,11 +12,13 @@ TEXT_COLOR = (255, 255, 255)
 
 class Highway_Environment:
 
-    collision_reward = -30  # Reward when vehicle is hit
-    goal_reward = 30  # Reward when goal is reached
-    move_reward = -1  # Reward when a square is traversed (no terminal state reached)
-
     def __init__(self, window_params):
+
+        self.goal_reward = ((window_params["NUM_CAR_LANES"] + 3) * 2) + 10  # Reward when goal is reached
+
+        self.collision_reward = -self.goal_reward  # Reward when vehicle is hit
+
+        self.move_reward = -1  # Reward when a square is traversed (no terminal state reached)
 
         self.window_params = window_params
 
@@ -44,18 +46,18 @@ class Highway_Environment:
         state_index = self.get_state_index()
         return state_index
 
-    """
-	Determines number of states by taking the total possible states
-	and eliminating states that are not used by the Q-Function. 
-	 
-	This includes states where the X-Y position doesn't exist because 
-	the world y value is set below 9 and doesn't use it's entire bit.
-	
-	The goal states are excluded as well which includes the goal and
-	a state for each collision.
-	"""
 
     def set_num_states(self):
+        """
+        Determines number of states by taking the total possible states
+        and eliminating states that are not used by the Q-Function.
+
+        This includes states where the X-Y position doesn't exist because
+        the world y value is set below 9 and doesn't use it's entire bit.
+
+        The goal states are excluded as well which includes the goal and
+        a state for each collision.
+        """
 
         # Add digits based on vehicle x positions
         num_states_str = ""
@@ -96,22 +98,20 @@ class Highway_Environment:
     # print("     Total Number of States: {}".format(total_num_states))
     # print("Total Number of Used States: {}".format(total_used_states))
 
-    """ 
-	Function to call world sprites update world function and update the 
-	agent's position. The update world function takes care of 
-	updating the vehicle positions. 
-	"""
-
     def update_sprite_locations(self, new_agent_block_pos):
+        """
+        Function to call world sprites update world function and update the
+        agent's position. The update world function takes care of
+        updating the vehicle positions.
+        """
         self.world_sprites.update_world(new_agent_block_pos)
 
-    """
-	Applies the action selected by the agent to the enviornment. The new position is 
-	applied to the agent and then collisions with vehicles are checked.
-	
-	"""
-
     def execute_action(self, action: int):
+        """
+        Applies the action selected by the agent to the enviornment. The new position is
+        applied to the agent and then collisions with vehicles are checked.
+
+        """
 
         # Get Current State
         world = self.world_sprites
@@ -159,13 +159,13 @@ class Highway_Environment:
 
         return new_state_index, reward, game_end
 
-    """
-	If we keep block X and Y less than than, then state-transition
-	becomes alot easier. There is still an enormous amount of states
-	in a 9x9 grid.
-	"""
-
     def get_state_index(self):
+        """
+        If we keep block X and Y less than than, then state-transition
+        becomes alot easier. There is still an enormous amount of states
+        in a 9x9 grid.
+        """
+
 
         state_index_str = ""
 
@@ -173,7 +173,9 @@ class Highway_Environment:
         # integers each indicating the x-pos of a vehicle.
         for vehicle in self.world_sprites.vehicle_group:
             block_x_pos = vehicle.get_block_pos()[0]
-            block_x_pos = self.add_leading_zeros(str(block_x_pos), self.world_sprites.BLOCK_WIDTH-1)
+            block_x_pos = self.add_leading_zeros(
+                str(block_x_pos), self.world_sprites.BLOCK_WIDTH - 1
+            )
             state_index_str = state_index_str + str(block_x_pos)
 
         # The final two digits will represent the x and y position of the agent respectively
@@ -191,7 +193,6 @@ class Highway_Environment:
         )
 
         return state_index_str
-
 
     def add_leading_zeros(self, block_pos_str, block_pos_ub):
         while len(block_pos_str) < len(str(block_pos_ub)):

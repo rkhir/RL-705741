@@ -1,13 +1,15 @@
 import time
 import pygame as pg
-from Agents.PPO.ppoAgent import PpoAgent
-from Environment.Environment import Highway_Environment
+
+from Agents.PPO.ppoAgent import PpoAgent, MetricsVisualizer
+from environment.Environment import Highway_Environment
 import numpy as np
 import matplotlib.pyplot as plt
 from Games.Q_Agent_Trainer import drain_event_queue
 
+
 TIME_DELAY = 0.1
-DISPLAY = True
+DISPLAY = False
 
 
 def process_state(state_string, n_obstacles, highway_h, highway_w):
@@ -18,9 +20,13 @@ def process_state(state_string, n_obstacles, highway_h, highway_w):
         state[i] = np.int64(state_string[i])
         state[i] = state[i] / highway_w
 
-    state[-2] = np.int64(state_string[-2]) / highway_w
-    state[-1] = np.int64(state_string[-1]) / highway_h
+    #state[-2] = np.int64(state_string[-2]) / highway_w
+    #state[-1] = np.int64(state_string[-1]) / highway_h
 
+    agent_pos = state_string[n_obstacles:]
+    state[-2] = np.int64(agent_pos[0]) / highway_w
+    state[-1] = np.int64(agent_pos[1:]) / highway_h
+    #print(f' final state {state}\noriginal state {state_string} ') #\n  gent pos {agent_pos} \n ===========)
     return state
 
 
@@ -35,14 +41,14 @@ def plot_learning_curve(x, scores, figure_file):
 
 def train_ppo(
     environment: Highway_Environment,
-    batch_size=6,
+    batch_size=10,
 ):
     n_actions = 5
     n_obstacles = environment.world_sprites.num_vehicles
     agent = PpoAgent(
         n_actions=n_actions, input_dims=n_obstacles + 2, batch_size=batch_size
     )
-    episodes = 400
+    episodes = 2500
     learn_itr = 0
     eps_scores = []
     eps_avg_score = []
@@ -110,3 +116,7 @@ def train_ppo(
     print(agent.agent_metrics.get_metric_summary())
     x = [i + 1 for i in range(len(eps_scores))]
     plot_learning_curve(x, eps_scores, "./learning_curve.png")
+    vis = MetricsVisualizer(agent.agent_metrics)
+    training_fig = vis.plot_training_curves()
+    advanced_fig = vis.plot_advanced_metrics()
+    plt.show()
