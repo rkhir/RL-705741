@@ -261,7 +261,6 @@ class PpoAgent:
         _lambda=0.95,
         policy_clip=0.2,
         batch_size=64,
-        N=2048,
         n_epoches=10,
         value_coef=0.5,
         entropy_coef=0.01,
@@ -392,7 +391,7 @@ class PpoAgent:
                 # todo: should we include entropy to increase exploration?
                 # the 0.5 is just balance the actor and the critic contribution for the loss
                 # the first is ratio loss, and the latter is MSE its naturally larger
-                total_loss = actor_loss + 0.5 * critic_loss
+                total_loss = self.calc_loss(critic_loss, actor_loss, dist.entropy().mean()) #actor_loss + 0.5 * critic_loss
 
                 # update weights
                 # clear gradients

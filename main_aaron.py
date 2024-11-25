@@ -5,7 +5,7 @@ import pygame as pg
 from Agents.Player import Player
 from Agents.Tabular.QAgent import QAgent
 
-from Environment.Environment import Highway_Environment
+from environment.Environment import Highway_Environment
 from Games.Q_Agent_Trainer import train_agent
 
 from Games.PPO_trainer import train_ppo
@@ -32,6 +32,7 @@ exp_params["OUTPUT_DIR"] = os.path.join(exp_params["EXPERIMENT_DIR"], agent_type
 # Configurable Window Parameters
 window_params = {}
 window_params["NUM_CAR_LANES"] = 3  # Controls Num Highway Y Blocks
+
 
 
 def main():

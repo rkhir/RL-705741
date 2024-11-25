@@ -231,6 +231,7 @@ class MovingVehicle(pg.sprite.Sprite):
         self.vehicle_number = vehicle_number
 
         self.y_pos = y_pos
+        random.seed(y_pos)  # Figure a better way to seed
 
         super().__init__()
 
@@ -335,6 +336,19 @@ class MovingVehicle(pg.sprite.Sprite):
                                             cls.VEHICLE_SPEED_MAX, 
                                             NUM_CARS)
             
+    def get_danger_zone(self):
+        next_x = self.x_pos + self.velocity
+        return {
+            'x_range': (min(self.x_pos, next_x), max(self.x_pos, next_x)),
+            'y_pos': self.y_block_pos * self.BLOCK_SIZE,
+            'velocity': self.velocity
+        }
+
+    def is_approaching(self, player_pos):
+        if self.velocity > 0:
+            return self.x_pos < player_pos[0]
+        else:
+            return self.x_pos > player_pos[0]
 
 
 def load_image(file):

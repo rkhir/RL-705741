@@ -9,7 +9,7 @@ from Games.Q_Agent_Trainer import drain_event_queue
 
 
 TIME_DELAY = 0.1
-DISPLAY = False
+DISPLAY = True
 
 
 def process_state(state_string, n_obstacles, highway_h, highway_w):
@@ -41,14 +41,14 @@ def plot_learning_curve(x, scores, figure_file):
 
 def train_ppo(
     environment: Highway_Environment,
-    batch_size=10,
+    batch_size=15,
 ):
     n_actions = 5
     n_obstacles = environment.world_sprites.num_vehicles
     agent = PpoAgent(
         n_actions=n_actions, input_dims=n_obstacles + 2, batch_size=batch_size
     )
-    episodes = 2500
+    episodes = 400
     learn_itr = 0
     eps_scores = []
     eps_avg_score = []
