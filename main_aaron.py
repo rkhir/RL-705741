@@ -12,7 +12,7 @@ from Games.PPO_trainer import train_ppo
 
 from Results.Post_Processing import write_merged_results_files
 
-experiment_name = "3_Lanes"
+experiment_name = "1_Lanes"
 agent_type = "Q-Learning"
 results_dir = "Results"
 
@@ -20,7 +20,7 @@ results_dir = "Results"
 exp_params = {}
 exp_params["NUM_AGENTS"] = 10
 exp_params["WINDOW_SIZE"] = 30
-exp_params["NUM_EPISODES"] = 1500
+exp_params["NUM_EPISODES"] = 2500
 
 
 # Directories
@@ -31,7 +31,7 @@ exp_params["OUTPUT_DIR"] = os.path.join(exp_params["EXPERIMENT_DIR"], agent_type
 
 # Configurable Window Parameters
 window_params = {}
-window_params["NUM_CAR_LANES"] = 3  # Controls Num Highway Y Blocks
+window_params["NUM_CAR_LANES"] = 1  # Controls Num Highway Y Blocks
 
 
 def main():
