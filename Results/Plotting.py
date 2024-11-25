@@ -67,6 +67,24 @@ def main():
                      exp_params, "Win_Plot", 
                      r"Percent of States Visited", y_label)
 
+    # Cum Reward
+    # Load Merged Agent Results from File
+    reward_file = os.path.join(os.getcwd(), "Results", exp_params["EXP_NAME"],
+                            exp_params["AGENT_TYPE"], "Cum_Reward.csv")
+    
+    reward_df = pd.read_csv(reward_file)
+
+    agent_cols = reward_df.columns[1:]
+    reward_df = pd.melt(reward_df, id_vars='Episode_Number', var_name="Agent_Num", 
+                        value_vars=agent_cols, value_name='y_val')
+
+    y_label = "Windowed Cumulative Reward"
+
+    plot_exploration(reward_df, expl_plot_range, 
+                     exp_params, "Reward_Plot", 
+                     r"Percent of States Visited", y_label)
+
+
 def plot_exploration(expl_df, episode_range, 
                      params, filename, plot_name, y_label):
 
