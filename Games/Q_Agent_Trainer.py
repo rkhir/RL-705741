@@ -23,6 +23,7 @@ def train_agent(environment, agent, agent_number, exp_params):
 
         final_state = trajectory_path[-1][0][0]
 
+        # Set Episode Metrics
         agent.set_perc_state_actions_visited(episode_number)
         agent.set_episodes_won(episode_number, final_state)
         agent.set_episode_reward_sum(trajectory_path, episode_number)

@@ -1,83 +1,84 @@
 import os
 import json
+
+import pandas as pd
 import numpy as np
-from scipy import stats
+import seaborn as sns
 
 import matplotlib.pyplot as plt
+
+from scipy import stats
+
 from matplotlib.ticker import MultipleLocator, AutoMinorLocator
 
 from statsmodels.stats.weightstats import ztest as ztest
 
 
-exp_config_file = os.path.join(os.getcwd(), "Results\\Exp1\\Q-Learning\\experiment_params.json")
+exp_config_file = os.path.join(os.getcwd(), "Results\\3_Lanes\\Q-Learning\\experiment_params.json")
+
+# aggregates_plot_range = (0, exp_params["NUM_EPISODES"]-exp_params["WINDOW_SIZE"])
 
 plt.rcParams["figure.constrained_layout.use"] = True
 
 
 def main():
 
+    # Read Experiment Configuration from File
     with open(exp_config_file) as json_file:
         exp_params = json.load(json_file)
 
-    print(exp_params)
+    # Load Merged Agent Results from File
+    exploration_file = os.path.join(os.getcwd(), "Results", exp_params["EXP_NAME"],
+                                    exp_params["AGENT_TYPE"], "States_Explored.csv")
+
+    expl_df = pd.read_csv(exploration_file)
+
+    agent_cols = expl_df.columns[1:]
+    expl_df = pd.melt(expl_df, id_vars='Episode_Number', var_name="Agent_Num", 
+                      value_vars=agent_cols, value_name='y_val')
 
 
-    pass
+    expl_plot_range = (0, exp_params["NUM_EPISODES"])
 
+    y_label = "Percent of State-Actions Explored"
 
+    plot_exploration(expl_df, expl_plot_range, 
+                     exp_params, "Expl_Plot", 
+                     r"Percent of States Visited", y_label)
 
-def plot_exploration(trained_agents, episode_range, 
-                     params, filename, plot_name):
+     # Read Experiment Configuration from File
+    with open(exp_config_file) as json_file:
+        exp_params = json.load(json_file)
 
-    avg_state_actions_expl = np.zeros(
-        params["NUM_EPISODES"], dtype="float64"
-    )
+    # Win Percentage
+    # Load Merged Agent Results from File
+    win_file = os.path.join(os.getcwd(), "Results", exp_params["EXP_NAME"],
+                            exp_params["AGENT_TYPE"], "Win_Perc.csv")
+    
+    win_df = pd.read_csv(win_file)
+
+    agent_cols = win_df.columns[1:]
+    win_df = pd.melt(win_df, id_vars='Episode_Number', var_name="Agent_Num", 
+                     value_vars=agent_cols, value_name='y_val')
+
+    y_label = "Windowed Win Percentage"
+
+    plot_exploration(win_df, expl_plot_range, 
+                     exp_params, "Win_Plot", 
+                     r"Percent of States Visited", y_label)
+
+def plot_exploration(expl_df, episode_range, 
+                     params, filename, plot_name, y_label):
 
     fig, axs = plt.subplots(1, figsize=(15, 10))
 
-    # Calcuate mean and store all agents in single np array
-    percent_states_visited_agents = np.zeros(
-        (params["NUM_EPISODES"], params["NUM_AGENTS"]), dtype="float64"
-    )
-    for agent_number, agent in enumerate(trained_agents):
-        percent_states_visited = agent.perc_state_actions_visited
-        avg_state_actions_expl = (avg_state_actions_expl + percent_states_visited[:, 1])
-        percent_states_visited_agents[:, agent_number] = agent.perc_state_actions_visited[:, 1]
-
-    avg_state_actions_expl = avg_state_actions_expl[:] / len(trained_agents)
-
-    # Get agent CI values at each point
-    percent_stats_ci = np.zeros(params["NUM_EPISODES"], dtype="float64")
-    for row_number in range(0, params["NUM_EPISODES"]):
-        percent_stats_ci[row_number] = (1.96 * np.std(percent_states_visited_agents[row_number, :])
-                                        / np.sqrt(len(percent_states_visited_agents[row_number, :]))
-        )
-
-    axs.plot(
-        percent_states_visited[episode_range[0] : episode_range[1], 0],
-        avg_state_actions_expl[episode_range[0] : episode_range[1]],
-        label="All Agents Avg",
-        color="black",
-    )
-    axs.fill_between(
-        percent_states_visited[episode_range[0] : episode_range[1], 0],
-        (
-            avg_state_actions_expl[episode_range[0] : episode_range[1]]
-            - percent_stats_ci[episode_range[0] : episode_range[1]]
-        ),
-        (
-            avg_state_actions_expl[episode_range[0] : episode_range[1]]
-            + percent_stats_ci[episode_range[0] : episode_range[1]]
-        ),
-        color="blue",
-        alpha=0.5,
-    )
+    sns.lineplot(data=expl_df, x="Episode_Number", y="y_val", errorbar=('ci', 95))
 
     fig.suptitle(plot_name, fontname="Times New Roman", fontsize=32)
     fig.supxlabel("Episode Number", fontname="Times New Roman", fontsize=24)
     fig.supylabel("Percent of State-Actions Explored", fontname="Times New Roman", fontsize=24)
 
-    axs.set_title("Frogger State Action Percentages Explored", fontsize=24)
+    axs.set_title(y_label, fontsize=24)
     # axs.xaxis.set_major_locator(MultipleLocator(10))
     # axs.yaxis.set_major_locator(MultipleLocator(.2))
     # axs.yaxis.set_minor_locator(MultipleLocator(.1))
@@ -88,7 +89,68 @@ def plot_exploration(trained_agents, episode_range,
 
     axs.legend(loc="lower right")
 
-    plt.savefig(filename + "_Visits.png")
+    plt.savefig(filename + ".png")
+
+
+
+# def plot_exploration(expl_df, episode_range, 
+#                      params, filename, plot_name):
+
+#     agent_cols = expl_df.columns[1:]
+#     expl_df["Agent_Avg"] = expl_df[agent_cols].sum(axis=1) / len(agent_cols)
+
+#     print(expl_df)
+#     fig, axs = plt.subplots(1, figsize=(15, 10))
+
+#     # Calcuate mean and store all agents in single np array
+#     percent_states_visited_agents = np.zeros(
+#         (params["NUM_EPISODES"], params["NUM_AGENTS"]), dtype="float64"
+#     )
+
+
+#     # Get agent CI values at each point
+#     percent_stats_ci = np.zeros(params["NUM_EPISODES"], dtype="float64")
+#     for row_number in range(0, params["NUM_EPISODES"]):
+#         percent_stats_ci[row_number] = (1.96 * np.std(percent_states_visited_agents[row_number, :])
+#                                         / np.sqrt(len(percent_states_visited_agents[row_number, :]))
+#         )
+
+#     axs.plot(
+#         percent_states_visited[episode_range[0] : episode_range[1], 0],
+#         avg_expl[episode_range[0] : episode_range[1]],
+#         label="All Agents Avg",
+#         color="black",
+#     )
+#     axs.fill_between(
+#         percent_states_visited[episode_range[0] : episode_range[1], 0],
+#         (
+#             avg_expl[episode_range[0] : episode_range[1]]
+#             - percent_stats_ci[episode_range[0] : episode_range[1]]
+#         ),
+#         (
+#             avg_expl[episode_range[0] : episode_range[1]]
+#             + percent_stats_ci[episode_range[0] : episode_range[1]]
+#         ),
+#         color="blue",
+#         alpha=0.5,
+#     )
+
+#     fig.suptitle(plot_name, fontname="Times New Roman", fontsize=32)
+#     fig.supxlabel("Episode Number", fontname="Times New Roman", fontsize=24)
+#     fig.supylabel("Percent of State-Actions Explored", fontname="Times New Roman", fontsize=24)
+
+#     axs.set_title("Frogger State Action Percentages Explored", fontsize=24)
+#     # axs.xaxis.set_major_locator(MultipleLocator(10))
+#     # axs.yaxis.set_major_locator(MultipleLocator(.2))
+#     # axs.yaxis.set_minor_locator(MultipleLocator(.1))
+#     axs.tick_params(axis="both", which="major", labelsize=18)
+#     axs.tick_params(axis="both", which="minor", labelsize=18)
+
+#     axs.grid(color="black", linestyle="--", which="major", axis="both", linewidth=0.3)
+
+#     axs.legend(loc="lower right")
+
+#     plt.savefig(filename + "_Visits.png")
 
 
 def plot_window_aggregates(trained_agents, params, episode_range, filename, plot_name):
@@ -217,8 +279,6 @@ def plot_window_aggregates(trained_agents, params, episode_range, filename, plot
 # plot_params["NUM_EPISODES"] = exp_params["NUM_EPISODES"]
 # plot_params["NUM_AGENTS"] = exp_params["NUM_AGENTS"]
 
-# percent_explore_plot_range = (0, exp_params["NUM_EPISODES"])
-# aggregates_plot_range = (0, exp_params["NUM_EPISODES"]-exp_params["WINDOW_SIZE"])
 
 # plot_percent_state_actions_visited_line_chart(
 #     trained_agents,
