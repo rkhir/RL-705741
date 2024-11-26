@@ -1,5 +1,6 @@
 import random
 import pygame as pg
+import numpy as np
 
 # Color Definitions
 BLACK = (0, 0, 0)
@@ -214,15 +215,22 @@ class MovingVehicle(pg.sprite.Sprite):
     images = None
 
     # Range to specify velocity in pixels/frame
-    VEHICLE_SPEED_MIN = 50
-    VEHICLE_SPEED_MAX = 70
+    velocities = None
+    VELOCITY_SEED = 42
+    VEHICLE_SPEED_MIN = 30
+    VEHICLE_SPEED_MAX = 50
 
-    def __init__(self, y_pos, block_size, block_width, highway_block_height, vehicle_number, car_type=0):
+    def __init__(self, y_pos, block_size, block_width, 
+                 highway_block_height, vehicle_number, car_type=0):
+
+        # Set Image
+        if self.velocities is None:
+            num_cars = highway_block_height - 1
+            self.seed_velocities(num_cars)
 
         self.vehicle_number = vehicle_number
 
         self.y_pos = y_pos
-        # random.seed(y_pos)  # Figure a better way to seed
 
         super().__init__()
 
@@ -231,6 +239,10 @@ class MovingVehicle(pg.sprite.Sprite):
         self.BLOCK_WIDTH = block_width
         self.WINDOW_WIDTH = self.BLOCK_WIDTH * self.BLOCK_SIZE
         self.HIGHWAY_BLOCK_HEIGHT = highway_block_height
+
+        # Random Seed
+        # random.seed(y_pos)    # Uncomment and set if you want the same x position starts for every episode
+        random.seed()           # Cancel Seed Effect
 
         # Set Positions
         self.x_block_pos = random.randint(0, self.BLOCK_WIDTH - 1)
@@ -244,8 +256,8 @@ class MovingVehicle(pg.sprite.Sprite):
 
         self.car_type = car_type % len(self.images["right"])
 
-        # TODO: Decide on which lanes are left/right, need scheme (or random)
-        # direction = random.choice(["left", "right"])
+        # Travel right for the first half of the highway lanes,
+        # left for the remainders
         if self.y_block_pos <= self.HIGHWAY_BLOCK_HEIGHT // 2:
             direction = "left"
         else:
@@ -261,7 +273,7 @@ class MovingVehicle(pg.sprite.Sprite):
 
         # Set Velocity, by default the car will go right in the +x direction.
         # If set to left, then the direction is reversed and the -x direction will be used
-        self.velocity = random.randint(self.VEHICLE_SPEED_MIN, self.VEHICLE_SPEED_MAX)
+        self.velocity = self.velocities[vehicle_number-1]
         if direction == "left":
             self.velocity = -self.velocity
 
@@ -313,6 +325,16 @@ class MovingVehicle(pg.sprite.Sprite):
                     for i in range(1, 4)
                 ],
             }
+
+    # Class Methods
+    @classmethod
+    def seed_velocities(cls, NUM_CARS):
+        if cls.velocities is None:
+            random.seed(cls.VELOCITY_SEED)
+            cls.velocities = np.random.randint(cls.VEHICLE_SPEED_MIN, 
+                                            cls.VEHICLE_SPEED_MAX, 
+                                            NUM_CARS)
+            
 
 
 def load_image(file):

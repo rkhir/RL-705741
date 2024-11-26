@@ -8,7 +8,7 @@ import pygame as pg
 
 from Results.Post_Processing import write_agent_results
 
-TIME_DELAY = 0.05
+TIME_DELAY = 0.09
 DISPLAY = False
 
 
