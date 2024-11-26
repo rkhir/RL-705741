@@ -45,6 +45,25 @@ class MetricsVisualizer:
     def __init__(self, metrics):
         self.metrics = metrics
 
+    def plot_winning_rate(self, window_size=100):
+
+        results = self.metrics.episode_metrics['episode_success']
+        win_rates = []
+        for i in range(window_size, len(results) + 1):
+            # Take last window_size elements and calculate their mean
+            window = results[i - window_size:i]
+            win_rate = sum(window) / window_size
+            win_rates.append(win_rate)
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 8))
+
+        ax1.plot(win_rates)
+        ax1.set_title('Winning Rate over Time')
+        ax1.set_xlabel('Episode (Windows of {})'.format(window_size))
+        ax1.set_ylabel('Win Rate')
+        ax1.grid(True)
+        plt.tight_layout()
+        return fig
+
     def plot_training_curves(self, window=100):
         fig, axs = plt.subplots(2, 2, figsize=(15, 10))
 
@@ -53,22 +72,25 @@ class MetricsVisualizer:
         smoothed_rewards = np.convolve(rewards, np.ones(window) / window, mode="valid")
         axs[0, 0].plot(smoothed_rewards)
         axs[0, 0].set_title("Average Episode Reward")
+        axs[0, 0].grid(True)
 
         # Losses
         axs[0, 1].plot(self.metrics.training_metrics["actor_losses"], label="Actor")
         axs[0, 1].plot(self.metrics.training_metrics["critic_losses"], label="Critic")
         axs[0, 1].set_title("Losses")
         axs[0, 1].legend()
+        axs[0, 1].grid(True)
 
         # Value Estimates
         axs[1, 0].plot(self.metrics.training_metrics["value_estimates"])
         axs[1, 0].set_title("Value Estimates")
+        axs[1, 0].grid(True)
 
         # Action Distribution
         action_dist = np.array(self.metrics.action_metrics["action_distributions"])
         sns.heatmap(action_dist.T, ax=axs[1, 1], cmap="Blues")
         axs[1, 1].set_title("Action Distribution Over Time")
-
+        #axs[1, 1].grid(True)
         plt.tight_layout()
         return fig
 
@@ -78,19 +100,23 @@ class MetricsVisualizer:
         # Entropy
         axs[0, 0].plot(self.metrics.training_metrics["entropy"])
         axs[0, 0].set_title("Policy Entropy")
+        axs[0, 0].grid(True)
 
         # Advantage Distribution
         advantages = self.metrics.training_metrics["advantages"]
         axs[0, 1].hist(advantages, bins=50)
         axs[0, 1].set_title("Advantage Distribution")
+        axs[0, 1].grid(True)
 
         # Episode Lengths
         axs[1, 0].plot(self.metrics.episode_metrics["episode_lengths"])
         axs[1, 0].set_title("Episode Lengths")
+        axs[1, 0].grid(True)
 
         # Probability Ratios
         axs[1, 1].hist(self.metrics.training_metrics["prob_ratios"], bins=50)
         axs[1, 1].set_title("Probability Ratios")
+        axs[1, 1].grid(True)
 
         plt.tight_layout()
         return fig

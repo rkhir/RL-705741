@@ -9,7 +9,7 @@ from Games.Q_Agent_Trainer import drain_event_queue
 
 
 TIME_DELAY = 0.1
-DISPLAY = True
+DISPLAY = False
 
 
 def process_state(state_string, n_obstacles, highway_h, highway_w):
@@ -41,7 +41,7 @@ def plot_learning_curve(x, scores, figure_file):
 
 def train_ppo(
     environment: Highway_Environment,
-    batch_size=15,
+    batch_size=30,
 ):
     n_actions = 5
     n_obstacles = environment.world_sprites.num_vehicles
@@ -119,4 +119,5 @@ def train_ppo(
     vis = MetricsVisualizer(agent.agent_metrics)
     training_fig = vis.plot_training_curves()
     advanced_fig = vis.plot_advanced_metrics()
+    win_rate = vis.plot_winning_rate()
     plt.show()

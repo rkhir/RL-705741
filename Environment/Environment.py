@@ -230,7 +230,7 @@ class Highway_Environment:
             block_pos_str = "0" + block_pos_str
         return block_pos_str
 
-    def get_distances_to_cars(self, agent_pos):
+    def get_distances_to_cars1(self, agent_pos):
         distances = []
         player_pos = np.array([agent_pos[0], agent_pos[1]])
         for vehicle in self.world_sprites.vehicle_group:
@@ -247,4 +247,20 @@ class Highway_Environment:
                         distance *= 0.8
 
                 distances.append(np.sqrt(distance))
+        return distances if distances else [float('inf')]
+
+    def get_distances_to_cars(self, agent_pos):
+        distances = []
+        player_pos = np.array([agent_pos[0], agent_pos[1]])
+
+        for vehicle in self.world_sprites.vehicle_group:
+        # Consider cars in current and adjacent lanes
+            lane_distance = abs(player_pos[1] - vehicle.y_block_pos * vehicle.BLOCK_SIZE)
+            if lane_distance <= vehicle.BLOCK_SIZE:
+                car_x = vehicle.x_pos
+                distance = abs(player_pos[0] - car_x)
+                # Only add distance if car is in relevant range
+                if distance < self.world_sprites.BLOCK_SIZE * 4:  # Consider cars within 4 blocks
+                    distances.append(distance)
+
         return distances if distances else [float('inf')]
