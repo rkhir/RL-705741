@@ -4,6 +4,7 @@ from typing import Any
 from collections import deque
 from dataclasses import dataclass
 import numpy as np
+import torch
 import torch as T
 import torch.nn as nn
 import torch.optim as optim
@@ -11,12 +12,15 @@ from torch.distributions.categorical import Categorical
 import matplotlib.pyplot as plt
 import seaborn as sns
 
+torch.manual_seed(10)
 
 class ActorNetwork(nn.Module):
     def __init__(
-        self, n_actions, inputs, alpha, fc1_dims=256, fc2_dims=256, save_dir="tmp/ppo"
+        self, n_actions, inputs, alpha, fc1_dims=128, fc2_dims=128, save_dir="tmp/ppo"
     ):
         super(ActorNetwork, self).__init__()
+
+        os.makedirs(save_dir, exist_ok=True)
         self.save_file_path = os.path.join(save_dir, "actor_network_ppo")
         self.actor = nn.Sequential(
             nn.Linear(inputs, fc1_dims),
@@ -42,8 +46,11 @@ class ActorNetwork(nn.Module):
 
 
 class MetricsVisualizer:
-    def __init__(self, metrics):
+    def __init__(self, metrics, experiment_name):
         self.metrics = metrics
+        self.experiment_name = experiment_name
+        self.experiment_path = os.path.join('PPO-results', self.experiment_name)
+        os.makedirs(self.experiment_path, exist_ok=True)
 
     def plot_winning_rate(self, window_size=100):
 
@@ -62,10 +69,11 @@ class MetricsVisualizer:
         ax1.set_ylabel('Win Rate')
         ax1.grid(True)
         plt.tight_layout()
+        plt.savefig(os.path.join(self.experiment_path, 'winning_rate.png'))
         return fig
 
     def plot_training_curves(self, window=100):
-        fig, axs = plt.subplots(2, 2, figsize=(15, 10))
+        fig, axs = plt.subplots(3, 2, figsize=(15, 10))
 
         # Rewards
         rewards = self.metrics.episode_metrics["episode_rewards"]
@@ -75,7 +83,6 @@ class MetricsVisualizer:
         axs[0, 0].grid(True)
 
         # Losses
-        axs[0, 1].plot(self.metrics.training_metrics["actor_losses"], label="Actor")
         axs[0, 1].plot(self.metrics.training_metrics["critic_losses"], label="Critic")
         axs[0, 1].set_title("Losses")
         axs[0, 1].legend()
@@ -92,6 +99,12 @@ class MetricsVisualizer:
         axs[1, 1].set_title("Action Distribution Over Time")
         #axs[1, 1].grid(True)
         plt.tight_layout()
+        plt.savefig(os.path.join(self.experiment_path, 'training_curves.png'))
+
+        axs[2, 0].set_title("Actor Losses overtime")
+        axs[2, 0].plot(self.metrics.training_metrics["actor_losses"], label="Actor")
+        axs[2, 0].legend()
+        axs[2, 0].grid(True)
         return fig
 
     def plot_advanced_metrics(self):
@@ -117,14 +130,16 @@ class MetricsVisualizer:
         axs[1, 1].hist(self.metrics.training_metrics["prob_ratios"], bins=50)
         axs[1, 1].set_title("Probability Ratios")
         axs[1, 1].grid(True)
+        plt.savefig(os.path.join(self.experiment_path, 'advances_metrics.png'))
 
         plt.tight_layout()
         return fig
 
 
 class CriticNetwork(nn.Module):
-    def __init__(self, inputs, alpha, fc1_dims=256, fc2_dims=256, save_dir="tmp/ppo"):
+    def __init__(self, inputs, alpha, fc1_dims=128, fc2_dims=128, save_dir="tmp/ppo"):
         super(CriticNetwork, self).__init__()
+        os.makedirs(save_dir, exist_ok=True)
         self.save_file_path = os.path.join(save_dir, "critic_network_ppo")
         self.critic = nn.Sequential(
             nn.Linear(inputs, fc1_dims),
@@ -133,6 +148,7 @@ class CriticNetwork(nn.Module):
             nn.ReLU(),
             nn.Linear(fc2_dims, 1),
         )
+
         self.optimizer = optim.Adam(self.parameters(), lr=alpha)
         self.device = T.device("cuda:0" if T.cuda.is_available() else "cpu")
         self.to(self.device)
@@ -307,6 +323,14 @@ class PpoAgent:
     def add_experience(self, state, action, probs, values, reward, done):
         self.experience_q.add_experience(state, action, probs, values, reward, done)
 
+    def load_agents(self,):
+        self.actor.load_state()
+        self.critic.load_state()
+
+    def save_agents(self):
+        self.critic.save_state()
+        self.actor.save_state()
+
     def get_action(self, observation):
         state = T.tensor(np.array(observation), dtype=T.float32).to(self.actor.device)
 
@@ -417,7 +441,7 @@ class PpoAgent:
                 # todo: should we include entropy to increase exploration?
                 # the 0.5 is just balance the actor and the critic contribution for the loss
                 # the first is ratio loss, and the latter is MSE its naturally larger
-                total_loss = self.calc_loss(critic_loss, actor_loss, dist.entropy().mean()) #actor_loss + 0.5 * critic_loss
+                total_loss = actor_loss + 0.5 * critic_loss #self.calc_loss(critic_loss, actor_loss, dist.entropy().mean()) #
 
                 # update weights
                 # clear gradients

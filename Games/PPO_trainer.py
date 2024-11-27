@@ -1,6 +1,5 @@
 import time
 import pygame as pg
-
 from Agents.PPO.ppoAgent import PpoAgent, MetricsVisualizer
 from environment.Environment import Highway_Environment
 import numpy as np
@@ -8,8 +7,6 @@ import matplotlib.pyplot as plt
 from Games.Q_Agent_Trainer import drain_event_queue
 
 
-TIME_DELAY = 0.1
-DISPLAY = False
 
 
 def process_state(state_string, n_obstacles, highway_h, highway_w):
@@ -41,18 +38,25 @@ def plot_learning_curve(x, scores, figure_file):
 
 def train_ppo(
     environment: Highway_Environment,
-    batch_size=30,
+    config,
 ):
+    batch_size = config.get('batch_size', 30)
     n_actions = 5
     n_obstacles = environment.world_sprites.num_vehicles
     agent = PpoAgent(
         n_actions=n_actions, input_dims=n_obstacles + 2, batch_size=batch_size
     )
-    episodes = 400
+
+    if config['play']:
+        agent.load_agents()
+
+    TIME_DELAY = 0.1
+    DISPLAY = config.get('display', False)
+
+    episodes = config.get('episodes', 120)
     learn_itr = 0
     eps_scores = []
     eps_avg_score = []
-
     for i in range(episodes):
         observation = environment.reset()
         done = False
@@ -65,7 +69,7 @@ def train_ppo(
             environment.world_sprites.WINDOW_WIDTH,
         )
         eps_len = 0
-        while not done:
+        while not done and eps_len < 50:
             eps_len += 1
             drain_event_queue()
 
@@ -78,15 +82,15 @@ def train_ppo(
                 environment.world_sprites.HIGHWAY_HEIGHT,
                 environment.world_sprites.WINDOW_WIDTH,
             )
-
-            agent.experience_q.add_experience(
-                observation, action, prob, val, reward, done
-            )
+            if not config['play']:
+                agent.experience_q.add_experience(
+                    observation, action, prob, val, reward, done
+                )
 
             observation = next_observation
             score += reward
 
-            if agent.experience_q.get_q_size() >= batch_size:
+            if not config['play'] and agent.experience_q.get_q_size() >= batch_size:
                 agent.learn()
                 learn_itr += 1
 
@@ -95,7 +99,7 @@ def train_ppo(
                 time.sleep(TIME_DELAY)
             environment.world_sprites.draw_status_bar(score)
             if done:
-                if reward <= -1:
+                if reward <= 0:
                     is_win = 0
                 else:
                     is_win = 1
@@ -112,12 +116,16 @@ def train_ppo(
         print(
             f"episode {i}, score { score}, mean running avg score {np.mean(eps_avg_score)}, best score {best_score} ,learning_steps {learn_itr}"
         )
-
+    if not config['play']:
+        agent.save_agents()
     print(agent.agent_metrics.get_metric_summary())
     x = [i + 1 for i in range(len(eps_scores))]
     plot_learning_curve(x, eps_scores, "./learning_curve.png")
-    vis = MetricsVisualizer(agent.agent_metrics)
+    num_lanes = config.get('car_lanes')
+    experiment_name = str(config['ex_name']).replace('!', str(num_lanes))
+    experiment_name = experiment_name.replace('*', str(episodes))
+    vis = MetricsVisualizer(agent.agent_metrics, experiment_name)
+    win_rate = vis.plot_winning_rate()
     training_fig = vis.plot_training_curves()
     advanced_fig = vis.plot_advanced_metrics()
-    win_rate = vis.plot_winning_rate()
     plt.show()

@@ -231,7 +231,6 @@ class MovingVehicle(pg.sprite.Sprite):
         self.vehicle_number = vehicle_number
 
         self.y_pos = y_pos
-        random.seed(y_pos)  # Figure a better way to seed
 
         super().__init__()
 
@@ -242,8 +241,8 @@ class MovingVehicle(pg.sprite.Sprite):
         self.HIGHWAY_BLOCK_HEIGHT = highway_block_height
 
         # Random Seed
-        # random.seed(y_pos)    # Uncomment and set if you want the same x position starts for every episode
-        random.seed()           # Cancel Seed Effect
+        random.seed(y_pos)    # Uncomment and set if you want the same x position starts for every episode
+        #random.seed()           # Cancel Seed Effect
 
         # Set Positions
         self.x_block_pos = random.randint(0, self.BLOCK_WIDTH - 1)

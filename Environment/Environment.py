@@ -120,7 +120,7 @@ class Highway_Environment:
         agent = world.agent
         agent_block_pos = agent.get_block_pos()
 
-        prev_distance_to_cars = self.get_distances_to_cars(agent_block_pos)
+        #prev_distance_to_cars = self.get_distances_to_cars(agent_block_pos)
 
         # Add Action Values to Position
         action_values = self.actions[action]
@@ -190,6 +190,54 @@ class Highway_Environment:
         #print(f'reward {reward}')
         return new_state_index, reward, game_end
 
+    def execute_action1(self, action: int):
+
+        # Get Current State
+        world = self.world_sprites
+        agent = world.agent
+        agent_block_pos = agent.get_block_pos()
+
+        # Add Action Values to Position
+        action_values = self.actions[action]
+        new_agent_block_pos = [
+            agent_block_pos[0] + action_values[0],
+            agent_block_pos[1] + action_values[1],
+            ]
+
+        # Do not allow agent to go out of boundaries
+        if new_agent_block_pos[0] < 0:
+            new_agent_block_pos[0] = 0
+        if new_agent_block_pos[1] < 0:
+            new_agent_block_pos[1] = 0
+        if new_agent_block_pos[0] >= self.world_sprites.BLOCK_WIDTH - 1:
+            new_agent_block_pos[0] = self.world_sprites.BLOCK_WIDTH - 1
+        if new_agent_block_pos[1] >= self.world_sprites.BLOCK_HEIGHT - 2:
+            new_agent_block_pos[1] = self.world_sprites.BLOCK_HEIGHT - 2
+
+        self.update_sprite_locations(new_agent_block_pos)
+
+        # Check collision of agent with the vehicles
+        collision = self.world_sprites.check_collisions()
+
+        if collision:
+            # Vehicle collision, terminal state yielding negative reward
+            game_end = True
+            reward = self.collision_reward
+        elif new_agent_block_pos[1] == self.goal_y_val:
+            # Goal reached, terminal state yielding positive reward
+            game_end = True
+            self.win = True
+            reward = self.goal_reward
+        else:
+            # New square reached, non-terminal
+            game_end = False
+            reward = self.move_reward
+
+        # Get the state index of the new world state
+        new_state_index = self.get_state_index()
+
+        return new_state_index, reward, game_end
+
     def get_state_index(self):
         """
         If we keep block X and Y less than than, then state-transition
@@ -254,13 +302,11 @@ class Highway_Environment:
         player_pos = np.array([agent_pos[0], agent_pos[1]])
 
         for vehicle in self.world_sprites.vehicle_group:
-        # Consider cars in current and adjacent lanes
             lane_distance = abs(player_pos[1] - vehicle.y_block_pos * vehicle.BLOCK_SIZE)
             if lane_distance <= vehicle.BLOCK_SIZE:
                 car_x = vehicle.x_pos
                 distance = abs(player_pos[0] - car_x)
-                # Only add distance if car is in relevant range
-                if distance < self.world_sprites.BLOCK_SIZE * 4:  # Consider cars within 4 blocks
+                if distance < self.world_sprites.BLOCK_SIZE * 4:
                     distances.append(distance)
 
         return distances if distances else [float('inf')]

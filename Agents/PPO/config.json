@@ -1,0 +1,9 @@
+{
+  "ex_name": "!_lanes_*_episodes1",
+  "episodes": 100,
+  "batch_size": 30,
+  "display": true,
+  "car_lanes": 9,
+  "n_epochs": 10,
+  "play": true
+}

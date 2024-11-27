@@ -1,7 +1,7 @@
 import pygame as pg
 from Agents.Player import Player
 from Agents.Tabular.QAgent import QAgent
-
+import json
 from environment.Environment import Highway_Environment
 from Games.Q_Agent_Trainer import train_agent
 
@@ -11,8 +11,15 @@ from Plotting import (
 )
 from Games.PPO_trainer import train_ppo
 
-agent_type = "Q-L"
 
+def load_config():
+    config = {}
+    with open('./Agents/PPO/config.json', 'r') as conf:
+        config = json.load(conf)
+    return config
+
+agent_type = "Q-L"
+config = load_config()
 
 # Configurable Experiment Parameters
 experiment_name = "Exp1"
@@ -25,7 +32,7 @@ exp_params["NUM_EPISODES"] = 1000
 
 # Configurable Window Parameters
 window_params = {}
-window_params["NUM_CAR_LANES"] = 11  # Controls Num Highway Y Blocks
+window_params["NUM_CAR_LANES"] = config.get('car_lanes')  # Controls Num Highway Y Blocks
 
 # Ignore for now
 plot_params = {}
@@ -53,7 +60,7 @@ def main():
             r"Percent of States Visited",
         )
     else:
-        train_ppo(environment)
+        train_ppo(environment, config)
 
 
 def train_agents(agent_class, environment, exp_params):

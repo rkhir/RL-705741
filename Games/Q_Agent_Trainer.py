@@ -36,7 +36,6 @@ def train_agent(environment, agent, agent_number, exp_params):
     write_agent_results(agent, agent_number, exp_params["OUTPUT_DIR"])
 
 
-
 def generate_episode(environment, agent, display):
     
     frame = 0
