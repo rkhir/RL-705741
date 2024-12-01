@@ -14,6 +14,13 @@ import seaborn as sns
 
 torch.manual_seed(10)
 
+
+def layer_init(layer, std = np.sqrt(2), bias_const = 0.0):
+    torch.nn.init.orthogonal_(layer.weight, std)
+    torch.nn.init.constant_(layer.bias, bias_const)
+    return layer
+
+
 class ActorNetwork(nn.Module):
     def __init__(
         self, n_actions, inputs, alpha, fc1_dims=128, fc2_dims=128, save_dir="tmp/ppo"
@@ -23,11 +30,11 @@ class ActorNetwork(nn.Module):
         os.makedirs(save_dir, exist_ok=True)
         self.save_file_path = os.path.join(save_dir, "actor_network_ppo")
         self.actor = nn.Sequential(
-            nn.Linear(inputs, fc1_dims),
+            layer_init(nn.Linear(inputs, fc1_dims)),
             nn.ReLU(),
-            nn.Linear(fc1_dims, fc2_dims),
+            layer_init(nn.Linear(fc1_dims, fc2_dims)),
             nn.ReLU(),
-            nn.Linear(fc2_dims, n_actions),
+            layer_init(nn.Linear(fc2_dims, n_actions)),
             nn.Softmax(dim=-1),
         )
         self.optimizer = optim.Adam(self.parameters(), lr=alpha)
@@ -52,7 +59,7 @@ class MetricsVisualizer:
         self.experiment_path = os.path.join('PPO-results', self.experiment_name)
         os.makedirs(self.experiment_path, exist_ok=True)
 
-    def plot_winning_rate(self, window_size=100):
+    def plot_winning_rate(self, window_size=30):
 
         results = self.metrics.episode_metrics['episode_success']
         win_rates = []
@@ -142,11 +149,11 @@ class CriticNetwork(nn.Module):
         os.makedirs(save_dir, exist_ok=True)
         self.save_file_path = os.path.join(save_dir, "critic_network_ppo")
         self.critic = nn.Sequential(
-            nn.Linear(inputs, fc1_dims),
+            layer_init(nn.Linear(inputs, fc1_dims)),
             nn.ReLU(),
-            nn.Linear(fc1_dims, fc2_dims),
+            layer_init(nn.Linear(fc1_dims, fc2_dims)),
             nn.ReLU(),
-            nn.Linear(fc2_dims, 1),
+            layer_init(nn.Linear(fc2_dims, 1)),
         )
 
         self.optimizer = optim.Adam(self.parameters(), lr=alpha)
@@ -193,10 +200,10 @@ class ExperienceQueue:
         n_states = len(states)
         batch_start = range(0, n_states, self.batch_size)
         indices = range(n_states)
-        batches = [indices[i : i + self.batch_size] for i in batch_start]
-        np.random.shuffle(batches)
+        _batches = [indices[i: i + self.batch_size] for i in batch_start]
+        np.random.shuffle(_batches)
         return (
-            batches,
+            _batches,
             np.array(states),
             np.array(action),
             np.array(values),
@@ -351,7 +358,7 @@ class PpoAgent:
         return action, probs, value
 
     def calc_loss(self, critic_loss, actor_loss, entropy):
-        return actor_loss + self.value_coef * critic_loss + self.entropy_coef * entropy
+        return actor_loss + self.value_coef * critic_loss - self.entropy_coef * entropy
 
     def learn(self):
         for _ in range(self.n_epochs):
@@ -441,7 +448,7 @@ class PpoAgent:
                 # todo: should we include entropy to increase exploration?
                 # the 0.5 is just balance the actor and the critic contribution for the loss
                 # the first is ratio loss, and the latter is MSE its naturally larger
-                total_loss = actor_loss + 0.5 * critic_loss #self.calc_loss(critic_loss, actor_loss, dist.entropy().mean()) #
+                total_loss = self.calc_loss(critic_loss, actor_loss, dist.entropy().mean()) #actor_loss + 0.5 * critic_loss # #actor_loss + 0.5 * critic_loss # #
 
                 # update weights
                 # clear gradients

@@ -15,14 +15,14 @@ def process_state(state_string, n_obstacles, highway_h, highway_w):
 
     for i in range(n_obstacles):
         state[i] = np.int64(state_string[i])
-        state[i] = state[i] / highway_w
+        state[i] = state[i] #/ highway_w
 
     #state[-2] = np.int64(state_string[-2]) / highway_w
     #state[-1] = np.int64(state_string[-1]) / highway_h
 
     agent_pos = state_string[n_obstacles:]
-    state[-2] = np.int64(agent_pos[0]) / highway_w
-    state[-1] = np.int64(agent_pos[1:]) / highway_h
+    state[-2] = np.int64(agent_pos[0]) #/ highway_w
+    state[-1] = np.int64(agent_pos[1:]) #/ highway_h
     #print(f' final state {state}\noriginal state {state_string} ') #\n  gent pos {agent_pos} \n ===========)
     return state
 
@@ -44,7 +44,7 @@ def train_ppo(
     n_actions = 5
     n_obstacles = environment.world_sprites.num_vehicles
     agent = PpoAgent(
-        n_actions=n_actions, input_dims=n_obstacles + 2, batch_size=batch_size
+        n_actions=n_actions, input_dims=n_obstacles + 2, batch_size=batch_size, n_epoches=int(config['n_epochs'])
     )
 
     if config['play']:
@@ -65,22 +65,24 @@ def train_ppo(
         observation = process_state(
             str(observation),
             n_obstacles,
-            environment.world_sprites.HIGHWAY_HEIGHT,
-            environment.world_sprites.WINDOW_WIDTH,
+            environment.world_sprites.HIGHWAY_BLOCK_HEIGHT,
+            environment.world_sprites.BLOCK_WIDTH,
         )
         eps_len = 0
-        while not done and eps_len < 50:
+        n_steps = 0
+        while not done: #and eps_len < 50:
             eps_len += 1
+            n_steps +=1
             drain_event_queue()
-
+            #with torch.no_grad():
             action, prob, val = agent.get_action(observation)
 
             next_observation, reward, done = environment.execute_action(action)
             next_observation = process_state(
                 str(next_observation),
                 n_obstacles,
-                environment.world_sprites.HIGHWAY_HEIGHT,
-                environment.world_sprites.WINDOW_WIDTH,
+                environment.world_sprites.HIGHWAY_BLOCK_HEIGHT,
+                environment.world_sprites.BLOCK_WIDTH,
             )
             if not config['play']:
                 agent.experience_q.add_experience(

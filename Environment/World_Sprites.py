@@ -259,10 +259,10 @@ class MovingVehicle(pg.sprite.Sprite):
         # Travel right for the first half of the highway lanes,
         # left for the remainders
         if self.y_block_pos <= self.HIGHWAY_BLOCK_HEIGHT // 2:
-            direction = "left"
+            self.direction = "left"
         else:
-            direction = "right"
-        self.image = self.images[direction][self.car_type]
+            self.direction = "right"
+        self.image = self.images[self.direction][self.car_type]
         self.rect = self.image.get_rect()
 
         set_rect_pos(
@@ -274,26 +274,31 @@ class MovingVehicle(pg.sprite.Sprite):
         # Set Velocity, by default the car will go right in the +x direction.
         # If set to left, then the direction is reversed and the -x direction will be used
         self.velocity = self.velocities[vehicle_number-1]
-        if direction == "left":
+        if self.direction == "left":
             self.velocity = -self.velocity
 
-    def update_pos(self):
+    def update_pos(self, is_agent=False):
 
         # Apply Velocity
-        self.x_pos = self.x_pos + self.velocity
-        self.x_block_pos = self.x_pos // self.BLOCK_SIZE
+        x_pos = self.x_pos + self.velocity
+        x_block_pos = x_pos // self.BLOCK_SIZE
 
         # Check if out of bounds
         # If x coordinate reaches the window width, reset to the left side of the screen
-        if self.x_pos >= self.WINDOW_WIDTH:
-            self.x_pos = 0
-            self.x_block_pos = 0
+        if x_pos >= self.WINDOW_WIDTH:
+            x_pos = 0
+            x_block_pos = 0
         # If x coordinate reaches 0, reset to the right side of the screen
-        elif self.x_pos <= 0:
-            self.x_pos = self.WINDOW_WIDTH - self.BLOCK_SIZE
-            self.x_block_pos = self.BLOCK_WIDTH - 1
+        elif x_pos <= 0:
+            x_pos = self.WINDOW_WIDTH - self.BLOCK_SIZE
+            x_block_pos = self.BLOCK_WIDTH - 1
 
         # Update position based on top-left Pixel coordinate of the vehicle square
+        if is_agent:
+            return x_pos, x_block_pos
+        self.x_pos = x_pos
+        self.x_block_pos = x_block_pos
+
         set_rect_pos(
             self.rect,
             self.x_block_pos * self.BLOCK_SIZE,
