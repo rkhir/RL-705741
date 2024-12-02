@@ -41,7 +41,10 @@ class Highway_Environment:
 
         # Initialize Environment
         self.reset()
-
+        self.method_map = {
+            'aware': self.aware,
+            'none_aware': self.none_aware
+        }
     def reset(self):
         self.win = False
         self.world_sprites = World_Sprites(self.window_params)
@@ -108,7 +111,10 @@ class Highway_Environment:
         """
         self.world_sprites.update_world(new_agent_block_pos)
 
-    def execute_action(self, action: int):
+    def execute_action(self,  method_name, action: int):
+        return self.method_map[method_name](action)
+
+    def aware(self, action: int):
         """
         Applies the action selected by the agent to the enviornment. The new position is
         applied to the agent and then collisions with vehicles are checked.
@@ -152,18 +158,7 @@ class Highway_Environment:
             #min_distance = min(new_distance_to_cars)
         else:
             reward += -20
-            #if min_distance < 2:
-             #   reward -= 2.0
 
-        #for vehicle in self.world_sprites.vehicle_group:
-        #    if vehicle.is_approaching(new_agent_block_pos):
-        #        danger_zone = vehicle.get_danger_zone()
-        #        if (abs(new_agent_block_pos[1] - danger_zone['y_pos']) <= self.world_sprites.BLOCK_SIZE and
-        #              danger_zone['x_range'][0] <= new_agent_block_pos[0] <= danger_zone['x_range'][1]):
-        #            reward -= 2.0
-        #for distance in new_distance_to_cars:
-        #    if distance < MIN_SAFE_DISTANCE:
-        #        reward -= (MIN_SAFE_DISTANCE - distance) ** 2
 
 
         #for prev_dist, curr_dist in zip(prev_distance_to_cars, new_distance_to_cars):
@@ -185,15 +180,15 @@ class Highway_Environment:
         else:
             # New square reached, non-terminal
             game_end = False
-            reward += 0.1 * (new_agent_block_pos[1] / (self.world_sprites.BLOCK_SIZE * self.world_sprites.HIGHWAY_BLOCK_HEIGHT))
+            reward += 0.1 * (new_agent_block_pos[1] / (self.world_sprites.BLOCK_SIZE *
+                                                       self.world_sprites.HIGHWAY_BLOCK_HEIGHT))
 
         # Get the state index of the new world state
         new_state_index = self.get_state_index()
-        #print(f'reward {reward}')
-        #print(f'distance  {nearest_car_dist},  is approaching {is_approaching}')
-        return new_state_index, reward, game_end
 
-    def execute_action1(self, action: int):
+        return new_state_index, reward, game_end, new_distance_to_cars[0]
+
+    def none_aware(self, action: int):
 
         # Get Current State
         world = self.world_sprites
@@ -218,6 +213,7 @@ class Highway_Environment:
             new_agent_block_pos[1] = self.world_sprites.BLOCK_HEIGHT - 2
 
         self.update_sprite_locations(new_agent_block_pos)
+        new_distance_to_cars = self.get_distances_to_cars(new_agent_block_pos)
 
         # Check collision of agent with the vehicles
         collision = self.world_sprites.check_collisions()
@@ -239,7 +235,7 @@ class Highway_Environment:
         # Get the state index of the new world state
         new_state_index = self.get_state_index()
 
-        return new_state_index, reward, game_end
+        return new_state_index, reward, game_end, new_distance_to_cars[0]
 
     def get_state_index(self):
         """
@@ -281,34 +277,15 @@ class Highway_Environment:
             block_pos_str = "0" + block_pos_str
         return block_pos_str
 
-    def get_distances_to_cars1(self, agent_pos):
-        distances = []
-        player_pos = np.array([agent_pos[0], agent_pos[1]])
-        for vehicle in self.world_sprites.vehicle_group:
-            if abs(player_pos[1] - vehicle.y_block_pos * vehicle.BLOCK_SIZE) <= vehicle.BLOCK_SIZE:
-                car_x = vehicle.x_pos
-                car_y = vehicle.y_block_pos * vehicle.BLOCK_SIZE
-                car_pos = np.array([car_x, car_y])
-                distance = np.abs(player_pos - car_pos).sum()
-                if vehicle.velocity > 0:  # Moving right
-                    if car_x < player_pos[0]:  # Car is approaching from left
-                        distance *= 0.8  # Make distance seem shorter for approaching cars
-                else:  # Moving left
-                    if car_x > player_pos[0]:  # Car is approaching from right
-                        distance *= 0.8
-
-                distances.append(np.sqrt(distance))
-        return distances if distances else [float('inf')]
-
     def get_distances_to_cars(self, agent_pos):
         distances = []
         player_pos = np.array([agent_pos[0], agent_pos[1]])
 
         for vehicle in self.world_sprites.vehicle_group:
             if player_pos[1] == vehicle.y_block_pos:
-                print(f'same lane player lane {player_pos[1]} vehicle y {vehicle.y_block_pos}')
+                #print(f'same lane player lane {player_pos[1]} vehicle y {vehicle.y_block_pos}')
                 distance = abs(player_pos[0] - vehicle.x_block_pos)
-                _, x_block_pos = vehicle.update_pos(is_agent=True)
+                _, x_block_pos = vehicle.update_pos(is_agent_asking=True)
                 new_distance = abs(player_pos[0] - x_block_pos)
                 is_approaching = True if new_distance < distance else False
                 distances.append((distance, is_approaching))

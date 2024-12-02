@@ -1,6 +1,6 @@
 import random
 import os
-from typing import Any
+from typing import Any, List
 from collections import deque
 from dataclasses import dataclass
 import numpy as np
@@ -11,7 +11,7 @@ import torch.optim as optim
 from torch.distributions.categorical import Categorical
 import matplotlib.pyplot as plt
 import seaborn as sns
-
+import json
 torch.manual_seed(10)
 
 
@@ -56,7 +56,8 @@ class MetricsVisualizer:
     def __init__(self, metrics, experiment_name):
         self.metrics = metrics
         self.experiment_name = experiment_name
-        self.experiment_path = os.path.join('PPO-results', self.experiment_name)
+        #for name in experiment_names:
+        self.experiment_path = os.path.join('PPO-results', experiment_name)
         os.makedirs(self.experiment_path, exist_ok=True)
 
     def plot_winning_rate(self, window_size=30):
@@ -106,12 +107,13 @@ class MetricsVisualizer:
         axs[1, 1].set_title("Action Distribution Over Time")
         #axs[1, 1].grid(True)
         plt.tight_layout()
-        plt.savefig(os.path.join(self.experiment_path, 'training_curves.png'))
 
         axs[2, 0].set_title("Actor Losses overtime")
         axs[2, 0].plot(self.metrics.training_metrics["actor_losses"], label="Actor")
         axs[2, 0].legend()
         axs[2, 0].grid(True)
+        plt.savefig(os.path.join(self.experiment_path, 'training_curves.png'))
+
         return fig
 
     def plot_advanced_metrics(self):
@@ -231,6 +233,8 @@ class PPOMetrics:
             "episode_rewards": [],
             "episode_lengths": [],
             "episode_success": [],
+            "is_risky_move": [],
+            "car_distance": []
         }
 
         self.training_metrics = {
@@ -251,10 +255,12 @@ class PPOMetrics:
 
         self.state_metrics = {"state_values": [], "state_value_error": []}
 
-    def update_episode_metrics(self, reward, length, success=None):
+    def update_episode_metrics(self, reward, length, is_risky, eps_distances, success=None):
         self.episode_metrics["episode_rewards"].append(reward)
         self.episode_metrics["episode_lengths"].append(length)
         self.episode_metrics["episode_success"].append(success)
+        self.episode_metrics["is_risky_move"].append(is_risky)
+        self.episode_metrics['car_distance'].append(eps_distances)
 
     def update_training_metrics(
         self,
@@ -299,7 +305,33 @@ class PPOMetrics:
             "mean_eps_re": np.sum(self.episode_metrics["episode_success"]),
         }
 
+    def save_metrics(self, exp_path):
+        experiment_path = os.path.join(exp_path, 'raw_metrics.json')
+        all_metrics = {
+            'episode_metrics': {k: v.tolist() if isinstance(v, np.ndarray) else v
+                                for k,v in self.episode_metrics.items()},
+            'action_metrics': {k: v.tolist() if isinstance(v, np.ndarray) else v
+                                for k,v in self.action_metrics.items()},
+            'training_metrics': {k: v.tolist() if isinstance(v, np.ndarray) else v
+                                for k,v in self.training_metrics.items()},
+            'state_metrics': {k: v.tolist() if isinstance(v, np.ndarray) else v
+                                for k,v in self.state_metrics.items()}
+        }
+        with open(experiment_path, 'w') as file:
+            json.dump(all_metrics, file, indent=4,)
 
+    def get_all(self):
+        all_metrics = {
+            'episode_metrics': {k: v.tolist() if isinstance(v, np.ndarray) else v
+                                for k,v in self.episode_metrics.items()},
+            'action_metrics': {k: v.tolist() if isinstance(v, np.ndarray) else v
+                               for k,v in self.action_metrics.items()},
+            'training_metrics': {k: v.tolist() if isinstance(v, np.ndarray) else v
+                                 for k,v in self.training_metrics.items()},
+            'state_metrics': {k: v.tolist() if isinstance(v, np.ndarray) else v
+                              for k,v in self.state_metrics.items()}
+        }
+        return all_metrics
 class PpoAgent:
     def __init__(
         self,
@@ -348,11 +380,10 @@ class PpoAgent:
         probs = T.squeeze(dist.log_prob(action)).item()
         action = T.squeeze(action).item()
         value = T.squeeze(value).item()
-
         self.agent_metrics.update_action_metrics(
-            action_dist=dist.probs.detach().cpu().numpy(),
+            action_dist=dist.probs.detach().cpu().numpy().tolist(),
             action_prob=probs,
-            entropy=dist.entropy(),
+            entropy=dist.entropy().item(),
         )
 
         return action, probs, value

@@ -277,7 +277,7 @@ class MovingVehicle(pg.sprite.Sprite):
         if self.direction == "left":
             self.velocity = -self.velocity
 
-    def update_pos(self, is_agent=False):
+    def update_pos(self, is_agent_asking=False):
 
         # Apply Velocity
         x_pos = self.x_pos + self.velocity
@@ -294,7 +294,7 @@ class MovingVehicle(pg.sprite.Sprite):
             x_block_pos = self.BLOCK_WIDTH - 1
 
         # Update position based on top-left Pixel coordinate of the vehicle square
-        if is_agent:
+        if is_agent_asking:
             return x_pos, x_block_pos
         self.x_pos = x_pos
         self.x_block_pos = x_block_pos

@@ -1,9 +1,10 @@
 {
-  "ex_name": "!_lanes_*_episodes2",
+  "ex_name": "!_lanes_*_episodes",
   "episodes": 500,
   "batch_size": 30,
   "display": false,
   "car_lanes": 9,
   "n_epochs": 10,
-  "play": false
+  "play": false,
+  "method_names": ["aware", "none_aware"]
 }

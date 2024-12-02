@@ -52,7 +52,7 @@ def generate_episode(environment, agent, display):
         action = agent.select_action(current_state)
         state_action = (current_state, action)
 
-        new_state_str, reward, game_end = environment.execute_action(action)
+        new_state_str, reward, game_end, car_distance = environment.execute_action(action)
         new_state = int(new_state_str)
 
         agent.update_q(current_state, action, new_state, reward)
