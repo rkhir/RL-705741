@@ -1,10 +1,11 @@
 {
   "ex_name": "!_lanes_*_episodes",
-  "episodes": 500,
+  "episodes": 10,
   "batch_size": 30,
   "display": false,
-  "car_lanes": 9,
+  "car_lanes": 8,
   "n_epochs": 10,
   "play": false,
-  "method_names": ["aware", "none_aware"]
+  "method_names": ["aware", "none_aware"],
+  "n_agents": 3
 }

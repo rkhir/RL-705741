@@ -12,7 +12,6 @@ from torch.distributions.categorical import Categorical
 import matplotlib.pyplot as plt
 import seaborn as sns
 import json
-torch.manual_seed(10)
 
 
 def layer_init(layer, std = np.sqrt(2), bias_const = 0.0):
@@ -76,6 +75,15 @@ class MetricsVisualizer:
         ax1.set_xlabel('Episode (Windows of {})'.format(window_size))
         ax1.set_ylabel('Win Rate')
         ax1.grid(True)
+        _eps_risks = self.metrics.episode_metrics['is_risky_move']
+
+        risky_moves = [sum(episode) for episode in _eps_risks]
+        ax2.plot(risky_moves)
+        ax2.set_title('Risky Moves per Episode')
+        ax2.set_xlabel('Episode')
+        ax2.set_ylabel('Number of Risky Moves')
+        ax2.grid(True)
+        ax2.legend()
         plt.tight_layout()
         plt.savefig(os.path.join(self.experiment_path, 'winning_rate.png'))
         return fig
@@ -321,17 +329,26 @@ class PPOMetrics:
             json.dump(all_metrics, file, indent=4,)
 
     def get_all(self):
-        all_metrics = {
-            'episode_metrics': {k: v.tolist() if isinstance(v, np.ndarray) else v
-                                for k,v in self.episode_metrics.items()},
-            'action_metrics': {k: v.tolist() if isinstance(v, np.ndarray) else v
-                               for k,v in self.action_metrics.items()},
-            'training_metrics': {k: v.tolist() if isinstance(v, np.ndarray) else v
-                                 for k,v in self.training_metrics.items()},
-            'state_metrics': {k: v.tolist() if isinstance(v, np.ndarray) else v
-                              for k,v in self.state_metrics.items()}
-        }
-        return all_metrics
+        def convert_numpy(data):
+            if isinstance(data, dict):
+                return {k: convert_numpy(v) for k, v in data.items()}
+            elif isinstance(data, list):
+                return [convert_numpy(x) for x in data]
+            elif isinstance(data, np.ndarray):
+                return data.tolist()
+            elif isinstance(data, np.integer):
+                return int(data)
+            elif isinstance(data, np.floating):
+                return float(data)
+            return data
+
+        return convert_numpy({
+            'episode_metrics': self.episode_metrics,
+            'action_metrics': self.action_metrics,
+            'training_metrics': self.training_metrics,
+            'state_metrics': self.state_metrics
+        })
+
 class PpoAgent:
     def __init__(
         self,

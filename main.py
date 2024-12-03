@@ -4,6 +4,11 @@ from Agents.Tabular.QAgent import QAgent
 import json
 from environment.Environment import Highway_Environment
 from Games.Q_Agent_Trainer import train_agent
+import torch
+import numpy as np
+
+torch.manual_seed(10)
+np.random.seed(0)
 
 from Plotting import (
     plot_percent_state_actions_visited_line_chart,

@@ -6,7 +6,6 @@ from environment.Environment import Highway_Environment
 import numpy as np
 import matplotlib.pyplot as plt
 from Games.Q_Agent_Trainer import drain_event_queue
-import datetime
 import os
 
 
@@ -40,7 +39,7 @@ def plot_learning_curve(x, scores, figure_file):
 def train_ppo1(
     environment: Highway_Environment,
     config,
-    method_name
+    method_name='aware'
 ):
     batch_size = config.get('batch_size', 30)
     n_actions = 5
@@ -81,7 +80,7 @@ def train_ppo1(
             #with torch.no_grad():
             action, prob, val = agent.get_action(observation)
 
-            next_observation, reward, done, car_distance = environment.execute_action(method_name, action)
+            next_observation, reward, done, car_distance = environment.aware(action)#(method_name, action)
             next_observation = process_state(
                 str(next_observation),
                 n_obstacles,
@@ -144,16 +143,94 @@ def train_ppo1(
 
 
 def train_ppo(environment: Highway_Environment,
-              config, window_size = 30):
+              config, window_size = 30,):
 
     methods_names = config['method_names']
     exp_names = []
-    metrics = []
+
+    metrics = {}
+    n_agents = config.get('n_agents', 1)
     for method in methods_names:
-        results, _ = train_ppo1(environment, config, method)
-        metrics.append((method, results))
-        exp_names.append(_)
+        metrics[method] = []
+        for i_agent in range(n_agents):
+            print(f'Starting {method} agent {i_agent}...')
+            results, _ = train_ppo1(environment, config, method)
+            metrics[method].append(results)
+        exp_names.append((_, method))
+        with open(os.path.join('PPO-results/'+_, f'{method}_{n_agents}_agents_metrics.json'), 'w') as file:
+            json.dump(metrics[method], file, indent=4,)
+
+    avg_metrics = {}
+    for key, exp_name in zip(metrics.keys(), exp_names):
+        _metrics = metrics[key]
+
+        all_agents_win_rate = []
+
+        all_agents_risky_moves = [np.sum(metric['episode_metrics']['is_risky_move']) for metric in _metrics]
+        all_agents_risky_moves = np.sum(all_agents_risky_moves, axis=0)
+        all_agents_risky_moves = np.convolve(all_agents_risky_moves, np.ones(window_size)/window_size, 'valid')
+
+        all_agents_distances = [np.sum(metric['episode_metrics']['car_distance']) for metric in _metrics]
+        all_agents_distances = np.sum(all_agents_distances, axis=0)
+        all_agents_distances = np.convolve(all_agents_distances, np.ones(window_size)/window_size, 'valid')
+
+        #all_agent_entropy = [metric['action_metrics']['action_entropy'] for metric in _metrics]
+        #all_agent_entropy = np.sum(all_agent_entropy, axis=0)
+        #all_agent_entropy = np.convolve(all_agent_entropy, np.ones(window_size)/window_size, 'valid')
+        agent_risk = []
+        agent_distance = []
+        for agent_metric in _metrics:
+            _eps_success = agent_metric['episode_metrics']['episode_success']
+            win_rate = []
+            for i in range(window_size, len(_eps_success) + 1):
+                # Take last window_size elements and calculate their mean
+                window = _eps_success[i - window_size:i]
+                rate = sum(window) / window_size
+                win_rate.append(rate)
+            all_agents_win_rate.append(win_rate)
+
+            risk_count = 0
+            for eps_risk in agent_metric['episode_metrics']['is_risky_move']:
+                risk_count += eps_risk
+            agent_risk.append(risk_count)
+
+            dis_count = 0
+
+            for eps_dis in agent_metric['episode_metrics']['car_distance']:
+                dis_count += eps_dis
+            agent_distance.append(dis_count)
+        all_agents_win_rate = np.sum(all_agents_win_rate, axis=0)
+        all_agents_risky_moves = np.convolve(all_agents_win_rate, np.ones(window_size)/window_size, 'valid')
+
+            # all agents risky moved
+            #_eps_risks = metric['episode_metrics']['is_risky_move']
+            #risky_moves = [sum(episode) for episode in _eps_risks]
+            #all_agents_risky_moves.append(risky_moves)
+            # all agents avg distances
+            #_eps_car_distances = metric['episode_metrics']['car_distance']
+            #avg_distances = [np.mean(episode_distances) for episode_distances in _eps_car_distances]
+            #all_agents_distances.append(avg_distances)
+
+        avg_metrics[key] = {
+            'all_agent_entropy': all_agent_entropy,
+            'all_agents_distances': all_agents_distances,
+            'all_agents_win_rate': all_agents_win_rate,
+            'all_agents_risky_moves': all_agents_risky_moves
+        }
+        with open(os.path.join('PPO-results/'+exp_name[0], f'{exp_name[1]}_{n_agents}_avg_metrics.json'), 'w') as file:
+            json.dump(avg_metrics[key], file, indent=4,)
+
+
+def plot_metrics(locations, window_size):
     fig, axs = plt.subplots(2, 2, figsize=(15, 10))
+    metrics = {}
+    for location in locations:
+        with open(location, 'r') as file:
+            key_name = os.path.basename(location)
+            key_name = key_name.split('_')
+            exp_metrics =  json.load(file)
+            key_name = key_name.replace('_', ' ')
+            json.load(file)
 
     for label, _metrics in metrics:
         _eps_success = _metrics['episode_metrics']['episode_success']
@@ -168,7 +245,7 @@ def train_ppo(environment: Highway_Environment,
         #risky_moves_mv_avg = np.convolve(risky_moves, np.ones(window)/window, mode='valid')
         _eps_car_distances = _metrics['episode_metrics']['car_distance']
         avg_distances = [np.mean(episode_distances) for episode_distances in _eps_car_distances]
-        # avg_distances_mv_avg = np.convolve(avg_distances, np.ones(window)/window, mode='valid')
+        avg_distances_mv_avg = np.convolve(avg_distances, np.ones(window_size)/window_size, mode='valid')
 
         axs[0, 0].plot(risky_moves, label= label)
         axs[0, 1].plot(avg_distances, label= label)

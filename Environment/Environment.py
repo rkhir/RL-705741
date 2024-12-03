@@ -120,13 +120,10 @@ class Highway_Environment:
         applied to the agent and then collisions with vehicles are checked.
 
         """
-
         # Get Current State
         world = self.world_sprites
         agent = world.agent
         agent_block_pos = agent.get_block_pos()
-
-        #prev_distance_to_cars = self.get_distances_to_cars(agent_block_pos)
 
         # Add Action Values to Position
         action_values = self.actions[action]
@@ -150,13 +147,13 @@ class Highway_Environment:
         new_distance_to_cars = self.get_distances_to_cars(new_agent_block_pos)
         reward = -1
         (nearest_car_dist, is_approaching) = min(new_distance_to_cars, key=lambda x: x[0])
-        if nearest_car_dist >= 2 and nearest_car_dist != float('inf'):
+        if nearest_car_dist >= 2:
             reward += 0.5
         elif nearest_car_dist < 2 and not is_approaching:
             reward += 0.5
             # Penalize being too close to cars
             #min_distance = min(new_distance_to_cars)
-        else:
+        elif nearest_car_dist < 2 and is_approaching:
             reward += -20
 
 
@@ -290,4 +287,4 @@ class Highway_Environment:
                 is_approaching = True if new_distance < distance else False
                 distances.append((distance, is_approaching))
 
-        return distances if distances else [(float('inf'), True)]
+        return distances if distances else [(0, False)]
