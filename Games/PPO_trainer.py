@@ -1,13 +1,15 @@
+import os
 import json
 import time
+
+import numpy as np
 import pygame as pg
+import matplotlib.pyplot as plt
+
 from Agents.PPO.ppoAgent import PpoAgent, MetricsVisualizer
 from environment.Environment import Highway_Environment
-import numpy as np
-import matplotlib.pyplot as plt
-from Games.Q_Agent_Trainer import drain_event_queue
-import os
 
+from Games.Q_Agent_Trainer import drain_event_queue
 
 def process_state(state_string, n_obstacles, highway_h, highway_w):
     state_size = n_obstacles + 2

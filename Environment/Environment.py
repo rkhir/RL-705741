@@ -14,22 +14,23 @@ TEXT_COLOR = (255, 255, 255)
 
 class Highway_Environment:
 
-    def __init__(self, window_params):
+    def __init__(self, num_car_lanes):
 
-        self.goal_reward = ((window_params["NUM_CAR_LANES"] + 3) * 2) * 10
+        self.num_car_lanes = num_car_lanes
 
-        self.collision_reward = -30 #self.goal_reward  # Reward when vehicle is hit
+        self.goal_reward = ((num_car_lanes + 3) * 2) * 10
+
+        self.collision_reward = -30 # Reward when vehicle is hit
 
         self.move_reward = -1  # Reward when a square is traversed (no terminal state reached)
-
-        self.window_params = window_params
 
         self.score = 0
         self.frame = 0
         self.goal_y_val = 0
+        self.num_actions = 5
 
         # Need to initialize world in order to set the number of states
-        self.world_sprites = World_Sprites(window_params)
+        self.world_sprites = World_Sprites(num_car_lanes)
         self.set_num_states()
 
         self.BLOCK_WIDTH = self.world_sprites.BLOCK_WIDTH
@@ -43,11 +44,12 @@ class Highway_Environment:
         self.reset()
         self.method_map = {
             'aware': self.aware,
-            'none_aware': self.none_aware
+            'none_aware': self.none_aware,
+            'sparse': self.sparse
         }
-    def reset(self):
+    def reset(self, world_seed=0):
         self.win = False
-        self.world_sprites = World_Sprites(self.window_params)
+        self.world_sprites = World_Sprites(self.num_car_lanes, world_seed)
         state_index = self.get_state_index()
         return state_index
 
@@ -74,7 +76,7 @@ class Highway_Environment:
         total_num_states = int(total_num_states)
 
         # Get the unused Y-States
-        unused_states = int(str(9 - self.window_params["NUM_CAR_LANES"]))
+        unused_states = int(str(9 - self.num_car_lanes))
 
         # Number of goal states is equal to an entire width of blocks
         # at the finish line
@@ -82,7 +84,7 @@ class Highway_Environment:
 
         # A collision can occur at any block coordinate within the car lanes
         num_collision_states = (
-            self.world_sprites.BLOCK_WIDTH * self.window_params["NUM_CAR_LANES"]
+            self.world_sprites.BLOCK_WIDTH * self.num_car_lanes
         )
 
         # Calculate used states: Remove Terminal States and unused states
@@ -113,6 +115,61 @@ class Highway_Environment:
 
     def execute_action(self,  method_name, action: int):
         return self.method_map[method_name](action)
+
+
+    def sparse(self, action: int):
+        """
+        Applies the action selected by the agent to the enviornment. The new position is
+        applied to the agent and then collisions with vehicles are checked.
+
+        """
+        # Get Current State
+        world = self.world_sprites
+        agent = world.agent
+        agent_block_pos = agent.get_block_pos()
+
+        # Add Action Values to Position
+        action_values = self.actions[action]
+        new_agent_block_pos = [
+            agent_block_pos[0] + action_values[0],
+            agent_block_pos[1] + action_values[1],
+        ]
+
+        # Do not allow agent to go out of boundaries
+        if new_agent_block_pos[0] < 0:
+            new_agent_block_pos[0] = 0
+        if new_agent_block_pos[1] < 0:
+            new_agent_block_pos[1] = 0
+        if new_agent_block_pos[0] >= self.world_sprites.BLOCK_WIDTH - 1:
+            new_agent_block_pos[0] = self.world_sprites.BLOCK_WIDTH - 1
+        if new_agent_block_pos[1] >= self.world_sprites.BLOCK_HEIGHT - 2:
+            new_agent_block_pos[1] = self.world_sprites.BLOCK_HEIGHT - 2
+
+        self.update_sprite_locations(new_agent_block_pos)
+
+        # Check collision of agent with the vehicles
+        collision = self.world_sprites.check_collisions()
+
+        if collision:
+            # Vehicle collision, terminal state yielding negative reward
+            game_end = True
+            reward += self.collision_reward
+        elif new_agent_block_pos[1] == self.goal_y_val:
+            # Goal reached, terminal state yielding positive reward
+            game_end = True
+            self.win = True
+            reward = self.goal_reward
+        else:
+            # New square reached, non-terminal
+            game_end = False
+            reward += 0.1 * (new_agent_block_pos[1] / (self.world_sprites.BLOCK_SIZE *
+                                                       self.world_sprites.HIGHWAY_BLOCK_HEIGHT))
+
+        # Get the state index of the new world state
+        new_state_index = self.get_state_index()
+
+        return new_state_index, reward, game_end, 0
+
 
     def aware(self, action: int):
         """
@@ -155,8 +212,6 @@ class Highway_Environment:
             #min_distance = min(new_distance_to_cars)
         elif nearest_car_dist < 2 and is_approaching:
             reward += -20
-
-
 
         #for prev_dist, curr_dist in zip(prev_distance_to_cars, new_distance_to_cars):
         #    if curr_dist > prev_dist:
@@ -240,8 +295,6 @@ class Highway_Environment:
         becomes alot easier. There is still an enormous amount of states
         in a 9x9 grid.
         """
-
-
         state_index_str = ""
 
         # Begin the state index representation with a set of

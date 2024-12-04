@@ -12,7 +12,7 @@ TIME_DELAY = 0.09
 DISPLAY = False
 
 
-def train_agent(environment, agent, agent_number, exp_params):
+def train_q_agent(environment, agent, agent_number, exp_params):
     
     display = False
     for episode_number in range(0, exp_params["NUM_EPISODES"]):

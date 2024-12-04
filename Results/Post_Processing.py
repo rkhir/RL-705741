@@ -43,11 +43,20 @@ def write_agent_results(agent, agent_number, output_dir):
     np.savetxt(filepath, agent.perc_state_actions_visited, delimiter = ",")
 
 def write_merged_results_files(output_dir):
+    try:
+        merge_results(output_dir, "Cum_Reward")
+    except:
+        pass
 
-    merge_results(output_dir, "Cum_Reward")
-    merge_results(output_dir, "States_Explored")
-    merge_results(output_dir, "Win_Perc")
+    try:
+        merge_results(output_dir, "States_Explored")
+    except:
+        pass
 
+    try:
+        merge_results(output_dir, "Win_Perc")
+    except:
+        pass
 
 def merge_results(output_dir, results_folder):
 

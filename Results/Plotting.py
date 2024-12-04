@@ -14,7 +14,7 @@ from matplotlib.ticker import MultipleLocator, AutoMinorLocator
 from statsmodels.stats.weightstats import ztest as ztest
 
 
-exp_config_file = os.path.join(os.getcwd(), "Results\\3_Lanes\\Q-Learning\\experiment_params.json")
+exp_config_file = os.path.join(os.getcwd(), "Results\\10_Lanes\\PPO\\experiment_params.json")
 
 # aggregates_plot_range = (0, exp_params["NUM_EPISODES"]-exp_params["WINDOW_SIZE"])
 
@@ -26,34 +26,13 @@ def main():
     # Read Experiment Configuration from File
     with open(exp_config_file) as json_file:
         exp_params = json.load(json_file)
-
-    # Load Merged Agent Results from File
-    exploration_file = os.path.join(os.getcwd(), "Results", exp_params["EXP_NAME"],
-                                    exp_params["AGENT_TYPE"], "States_Explored.csv")
-
-    expl_df = pd.read_csv(exploration_file)
-
-    agent_cols = expl_df.columns[1:]
-    expl_df = pd.melt(expl_df, id_vars='Episode_Number', var_name="Agent_Num", 
-                      value_vars=agent_cols, value_name='y_val')
-
-
-    expl_plot_range = (0, exp_params["NUM_EPISODES"])
-
-    y_label = "Percent of State-Actions Explored"
-
-    plot_exploration(expl_df, expl_plot_range, 
-                     exp_params, "Expl_Plot", 
-                     r"Percent of States Visited", y_label)
-
-     # Read Experiment Configuration from File
-    with open(exp_config_file) as json_file:
-        exp_params = json.load(json_file)
+    
+    expl_plot_range = (0, exp_params["num_episodes"])
 
     # Win Percentage
     # Load Merged Agent Results from File
-    win_file = os.path.join(os.getcwd(), "Results", exp_params["EXP_NAME"],
-                            exp_params["AGENT_TYPE"], "Win_Perc.csv")
+    win_file = os.path.join(os.getcwd(), "Results", exp_params["exp_name"],
+                            exp_params["agent_type"], "Win_Perc.csv")
     
     win_df = pd.read_csv(win_file)
 
@@ -63,14 +42,15 @@ def main():
 
     y_label = "Windowed Win Percentage"
 
+    filename = os.path.join(exp_params["output_dir"], "Win_Plot")
     plot_exploration(win_df, expl_plot_range, 
-                     exp_params, "Win_Plot", 
-                     r"Percent of States Visited", y_label)
+                     exp_params, filename, 
+                     r"Win Percentage", y_label)
 
     # Cum Reward
     # Load Merged Agent Results from File
-    reward_file = os.path.join(os.getcwd(), "Results", exp_params["EXP_NAME"],
-                            exp_params["AGENT_TYPE"], "Cum_Reward.csv")
+    reward_file = os.path.join(os.getcwd(), "Results", exp_params["exp_name"],
+                            exp_params["agent_type"], "Cum_Reward.csv")
     
     reward_df = pd.read_csv(reward_file)
 
@@ -80,9 +60,31 @@ def main():
 
     y_label = "Windowed Cumulative Reward"
 
+    filename = os.path.join(exp_params["output_dir"], "Reward_Plot")
     plot_exploration(reward_df, expl_plot_range, 
-                     exp_params, "Reward_Plot", 
-                     r"Percent of States Visited", y_label)
+                     exp_params, filename, 
+                     r"Episode Rewards", y_label)
+
+
+    # # Load Merged Agent Results from File
+    # exploration_file = os.path.join(os.getcwd(), "Results", exp_params["exp_name"],
+    #                                 exp_params["AGENT_TYPE"], "States_Explored.csv")
+
+    # expl_df = pd.read_csv(exploration_file)
+
+    # agent_cols = expl_df.columns[1:]
+    # expl_df = pd.melt(expl_df, id_vars='Episode_Number', var_name="Agent_Num", 
+    #                   value_vars=agent_cols, value_name='y_val')
+
+    # y_label = "Percent of State-Actions Explored"
+
+    # plot_exploration(expl_df, expl_plot_range, 
+    #                  exp_params, "Expl_Plot", 
+    #                  r"Percent of States Visited", y_label)
+
+    #  # Read Experiment Configuration from File
+    # with open(exp_config_file) as json_file:
+    #     exp_params = json.load(json_file)
 
 
 def plot_exploration(expl_df, episode_range, 

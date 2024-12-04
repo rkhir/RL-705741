@@ -1,1 +1,0 @@
-{"NUM_AGENTS": 5, "WINDOW_SIZE": 30, "NUM_EPISODES": 500, "AGENT_TYPE": "Q-Learning", "EXP_NAME": "6_Lanes", "EXPERIMENT_DIR": "D:\\School\\Reinforcement_Learning\\Final_Project\\RL-705741\\Results\\6_Lanes", "OUTPUT_DIR": "D:\\School\\Reinforcement_Learning\\Final_Project\\RL-705741\\Results\\6_Lanes\\Q-Learning"}

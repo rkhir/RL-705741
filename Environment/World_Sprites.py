@@ -17,16 +17,14 @@ class World_Sprites:
     BLOCK_WIDTH = 10
     BLOCK_SIZE = 80
 
-    WORLD_SEED = 1
-
     WINDOW_WIDTH = BLOCK_WIDTH * BLOCK_SIZE
 
-    def __init__(self, window_params):
+    def __init__(self, num_car_lanes, world_seed=0):
 
         # Total block height is the num car lanes, score block row,
         # goal lane, and start lane
         self.BLOCK_HEIGHT = (
-            window_params["NUM_CAR_LANES"] + 3
+            num_car_lanes + 3
         )  # Total Block Height of Screen
 
         self.WINDOW_HEIGHT = (
@@ -34,7 +32,7 @@ class World_Sprites:
         )  # Total Window Height in Pixels
 
         self.HIGHWAY_BLOCK_HEIGHT = (
-            window_params["NUM_CAR_LANES"] + 1
+            num_car_lanes + 1
         )  # Block Height of Highway Lanes
 
         self.HIGHWAY_HEIGHT = (
@@ -72,7 +70,7 @@ class World_Sprites:
         # Fill groups with generated sprite objects
         self.initialize_agent()
         self.initialize_highway()
-        self.initialize_vehicles()
+        self.initialize_vehicles(world_seed)
 
         # Display Groups
         self.draw_game_elements()
@@ -140,7 +138,7 @@ class World_Sprites:
                 self.highway_group.add(highway_block)
 
     # Create a vehicle for every car lane specified
-    def initialize_vehicles(self):
+    def initialize_vehicles(self, world_seed):
         for vehicle_number, y_pos in enumerate(
             range(self.BLOCK_SIZE, self.HIGHWAY_HEIGHT, self.BLOCK_SIZE)
         ):
@@ -150,6 +148,7 @@ class World_Sprites:
                 self.BLOCK_WIDTH,
                 self.HIGHWAY_BLOCK_HEIGHT,
                 vehicle_number,
+                world_seed,
                 car_type=random.randint(0, 2),
             )
             self.vehicle_group.add(vehicle_block)
@@ -221,7 +220,7 @@ class MovingVehicle(pg.sprite.Sprite):
     VEHICLE_SPEED_MAX = 50
 
     def __init__(self, y_pos, block_size, block_width, 
-                 highway_block_height, vehicle_number, car_type=0):
+                 highway_block_height, vehicle_number, world_seed, car_type=0):
 
         # Set Image
         if self.velocities is None:
@@ -241,7 +240,7 @@ class MovingVehicle(pg.sprite.Sprite):
         self.HIGHWAY_BLOCK_HEIGHT = highway_block_height
 
         # Random Seed
-        random.seed(y_pos)    # Uncomment and set if you want the same x position starts for every episode
+        random.seed(world_seed + y_pos)    # Uncomment and set if you want the same x position starts for every episode
         #random.seed()           # Cancel Seed Effect
 
         # Set Positions
