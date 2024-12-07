@@ -36,7 +36,6 @@ def train_agent(environment, agent, agent_number, exp_params):
     write_agent_results(agent, agent_number, exp_params["OUTPUT_DIR"])
 
 
-
 def generate_episode(environment, agent, display):
     
     frame = 0
@@ -53,7 +52,7 @@ def generate_episode(environment, agent, display):
         action = agent.select_action(current_state)
         state_action = (current_state, action)
 
-        new_state_str, reward, game_end = environment.execute_action(action)
+        new_state_str, reward, game_end, car_distance = environment.execute_action(action)
         new_state = int(new_state_str)
 
         agent.update_q(current_state, action, new_state, reward)
