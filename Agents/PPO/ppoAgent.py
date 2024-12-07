@@ -29,11 +29,11 @@ class ActorNetwork(nn.Module):
         os.makedirs(save_dir, exist_ok=True)
         self.save_file_path = os.path.join(save_dir, "actor_network_ppo")
         self.actor = nn.Sequential(
-            layer_init(nn.Linear(inputs, fc1_dims)),
+            nn.Linear(inputs, fc1_dims),
             nn.ReLU(),
-            layer_init(nn.Linear(fc1_dims, fc2_dims)),
+            nn.Linear(fc1_dims, fc2_dims),
             nn.ReLU(),
-            layer_init(nn.Linear(fc2_dims, n_actions)),
+            nn.Linear(fc2_dims, n_actions),
             nn.Softmax(dim=-1),
         )
         self.optimizer = optim.Adam(self.parameters(), lr=alpha)
@@ -77,8 +77,8 @@ class MetricsVisualizer:
         ax1.grid(True)
         _eps_risks = self.metrics.episode_metrics['is_risky_move']
 
-        risky_moves = [sum(episode) for episode in _eps_risks]
-        ax2.plot(risky_moves)
+        risky_moves = [np.sum(episode) for episode in _eps_risks]
+        ax2.plot(_eps_risks)
         ax2.set_title('Risky Moves per Episode')
         ax2.set_xlabel('Episode')
         ax2.set_ylabel('Number of Risky Moves')
@@ -128,7 +128,7 @@ class MetricsVisualizer:
         fig, axs = plt.subplots(2, 2, figsize=(15, 10))
 
         # Entropy
-        axs[0, 0].plot(self.metrics.training_metrics["entropy"])
+        axs[0, 0].plot(self.metrics.training_metrics["eps_entropy"])
         axs[0, 0].set_title("Policy Entropy")
         axs[0, 0].grid(True)
 
@@ -159,11 +159,11 @@ class CriticNetwork(nn.Module):
         os.makedirs(save_dir, exist_ok=True)
         self.save_file_path = os.path.join(save_dir, "critic_network_ppo")
         self.critic = nn.Sequential(
-            layer_init(nn.Linear(inputs, fc1_dims)),
+            nn.Linear(inputs, fc1_dims),
             nn.ReLU(),
-            layer_init(nn.Linear(fc1_dims, fc2_dims)),
+            nn.Linear(fc1_dims, fc2_dims),
             nn.ReLU(),
-            layer_init(nn.Linear(fc2_dims, 1)),
+            nn.Linear(fc2_dims, 1),
         )
 
         self.optimizer = optim.Adam(self.parameters(), lr=alpha)
@@ -238,11 +238,11 @@ class ExperienceQueue:
 class PPOMetrics:
     def __init__(self):
         self.episode_metrics = {
-            "episode_rewards": [],
-            "episode_lengths": [],
-            "episode_success": [],
-            "is_risky_move": [],
-            "car_distance": []
+            "episode_rewards": np.array([]),
+            "episode_lengths": np.array([]),
+            "episode_success": np.array([]),
+            "is_risky_move": np.array([]),
+            "car_distance": np.array([])
         }
 
         self.training_metrics = {
@@ -253,22 +253,25 @@ class PPOMetrics:
             "value_estimates": [],
             "advantages": [],
             "prob_ratios": [],
+            'eps_entropy': []
         }
 
         self.action_metrics = {
             "action_distributions": [],
             "action_probs": [],
             "action_entropy": [],
+            'mean_eps_action_distributions': np.array((5,)),
+            'all_eps_action_distributions' : []
         }
 
         self.state_metrics = {"state_values": [], "state_value_error": []}
 
     def update_episode_metrics(self, reward, length, is_risky, eps_distances, success=None):
-        self.episode_metrics["episode_rewards"].append(reward)
-        self.episode_metrics["episode_lengths"].append(length)
-        self.episode_metrics["episode_success"].append(success)
-        self.episode_metrics["is_risky_move"].append(is_risky)
-        self.episode_metrics['car_distance'].append(eps_distances)
+        self.episode_metrics["episode_rewards"] = np.append(self.episode_metrics["episode_rewards"], [reward] )
+        self.episode_metrics["episode_lengths"] = np.append(self.episode_metrics["episode_lengths"], [length] )
+        self.episode_metrics["episode_success"] = np.append(self.episode_metrics["episode_success"], [success] )
+        self.episode_metrics["is_risky_move"] = np.append(self.episode_metrics["is_risky_move"], [is_risky] )
+        self.episode_metrics['car_distance'] = np.append(self.episode_metrics['car_distance'], [eps_distances])
 
     def update_training_metrics(
         self,
@@ -288,13 +291,27 @@ class PPOMetrics:
         self.training_metrics["advantages"].append(advantages.mean().item())
         self.training_metrics["prob_ratios"].append(prob_ratios.mean().item())
 
+    def save_eps_entropy(self):
+        is_nan = np.mean( self.action_metrics["action_entropy"])
+        if is_nan:
+            self.training_metrics['eps_entropy'].append(np.mean( self.action_metrics["action_entropy"]))
+            self.action_metrics["action_entropy"] = []
+        self.action_metrics['all_eps_action_distributions'].append(
+            self.action_metrics['mean_eps_action_distributions']/np.sum(self.action_metrics['mean_eps_action_distributions']))
+
     def update_action_metrics(self, action_dist, action_prob, entropy):
-        self.action_metrics["action_distributions"].append(action_dist)
+        self.action_metrics["action_distributions"].append(np.array(action_dist))
         self.action_metrics["action_probs"].append(action_prob)
         self.action_metrics["action_entropy"].append(entropy)
+        self.action_metrics['mean_eps_action_distributions'] = np.add(self.action_metrics['mean_eps_action_distributions'], action_dist)/2
 
     def get_metric_summary(self, window_size=100):
-        recent_rewards = self.episode_metrics["episode_rewards"][-window_size:]
+        #recent_rewards = self.episode_metrics["episode_rewards"][-window_size:]
+        if len(self.episode_metrics["episode_rewards"][-window_size:]):
+            recent_rewards = self.episode_metrics["episode_rewards"][-window_size:]
+        else:
+            recent_rewards = self.episode_metrics["episode_rewards"]
+
         return {
             "mean_reward": np.mean(recent_rewards),
             "std_reward": np.std(recent_rewards),
@@ -329,25 +346,25 @@ class PPOMetrics:
             json.dump(all_metrics, file, indent=4,)
 
     def get_all(self):
-        def convert_numpy(data):
-            if isinstance(data, dict):
-                return {k: convert_numpy(v) for k, v in data.items()}
-            elif isinstance(data, list):
-                return [convert_numpy(x) for x in data]
-            elif isinstance(data, np.ndarray):
-                return data.tolist()
-            elif isinstance(data, np.integer):
-                return int(data)
-            elif isinstance(data, np.floating):
-                return float(data)
-            return data
+        #def convert_numpy(data):
+        #    if isinstance(data, dict):
+        #        return {k: convert_numpy(v) for k, v in data.items()}
+        #    elif isinstance(data, list):
+        #        return [convert_numpy(x) for x in data]
+        #    elif isinstance(data, np.ndarray):
+        #        return data.tolist()
+        #    elif isinstance(data, np.integer):
+        #        return int(data)
+        #    elif isinstance(data, np.floating):
+        #        return float(data)
+        #    return data
 
-        return convert_numpy({
+        return {
             'episode_metrics': self.episode_metrics,
             'action_metrics': self.action_metrics,
             'training_metrics': self.training_metrics,
             'state_metrics': self.state_metrics
-        })
+        }
 
 class PpoAgent:
     def __init__(
@@ -400,7 +417,7 @@ class PpoAgent:
         self.agent_metrics.update_action_metrics(
             action_dist=dist.probs.detach().cpu().numpy().tolist(),
             action_prob=probs,
-            entropy=dist.entropy().item(),
+            entropy=dist.entropy().mean().item(),
         )
 
         return action, probs, value

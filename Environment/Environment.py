@@ -18,7 +18,7 @@ class Highway_Environment:
 
         self.goal_reward = ((window_params["NUM_CAR_LANES"] + 3) * 2) * 10
 
-        self.collision_reward = -30 #self.goal_reward  # Reward when vehicle is hit
+        self.collision_reward = -40 #self.goal_reward  # Reward when vehicle is hit
 
         self.move_reward = -1  # Reward when a square is traversed (no terminal state reached)
 
@@ -145,18 +145,22 @@ class Highway_Environment:
         self.update_sprite_locations(new_agent_block_pos)
 
         new_distance_to_cars = self.get_distances_to_cars(new_agent_block_pos)
-        reward = -1
+        reward = -0.1
         (nearest_car_dist, is_approaching) = min(new_distance_to_cars, key=lambda x: x[0])
-        if nearest_car_dist >= 2:
-            reward += 0.5
-        elif nearest_car_dist < 2 and not is_approaching:
-            reward += 0.5
-            # Penalize being too close to cars
-            #min_distance = min(new_distance_to_cars)
-        elif nearest_car_dist < 2 and is_approaching:
-            reward += -20
-
-
+        if is_approaching:
+            if nearest_car_dist == 1:
+                reward -= 1.0
+            elif nearest_car_dist <= 2:
+                reward -= 0.5
+        else:
+            if nearest_car_dist >= 2 and new_agent_block_pos[1] != self.world_sprites.HIGHWAY_BLOCK_HEIGHT:
+                reward += 0.2
+        if new_agent_block_pos[1] == self.world_sprites.HIGHWAY_BLOCK_HEIGHT:
+            reward -=1
+        #distance_to_goal = abs(self.goal_y_val - new_agent_block_pos[1])
+        #progress_reward = 0.03 * (self.world_sprites.BLOCK_HEIGHT - distance_to_goal) / self.world_sprites.BLOCK_HEIGHT
+        #reward += progress_reward
+        reward += 0.001 * - new_agent_block_pos[1]
 
         #for prev_dist, curr_dist in zip(prev_distance_to_cars, new_distance_to_cars):
         #    if curr_dist > prev_dist:
@@ -177,13 +181,11 @@ class Highway_Environment:
         else:
             # New square reached, non-terminal
             game_end = False
-            reward += 0.1 * (new_agent_block_pos[1] / (self.world_sprites.BLOCK_SIZE *
-                                                       self.world_sprites.HIGHWAY_BLOCK_HEIGHT))
 
         # Get the state index of the new world state
         new_state_index = self.get_state_index()
 
-        return new_state_index, reward, game_end, new_distance_to_cars[0]
+        return new_state_index, reward, game_end, (nearest_car_dist, is_approaching)
 
     def none_aware(self, action: int):
 
@@ -276,15 +278,54 @@ class Highway_Environment:
 
     def get_distances_to_cars(self, agent_pos):
         distances = []
-        player_pos = np.array([agent_pos[0], agent_pos[1]])
+        agent_x, agent_y = agent_pos
 
         for vehicle in self.world_sprites.vehicle_group:
-            if player_pos[1] == vehicle.y_block_pos:
-                #print(f'same lane player lane {player_pos[1]} vehicle y {vehicle.y_block_pos}')
-                distance = abs(player_pos[0] - vehicle.x_block_pos)
-                _, x_block_pos = vehicle.update_pos(is_agent_asking=True)
-                new_distance = abs(player_pos[0] - x_block_pos)
-                is_approaching = True if new_distance < distance else False
-                distances.append((distance, is_approaching))
+            # Skip vehicles not in the same lane
+            if agent_y != vehicle.y_block_pos:
+                continue
 
+            # Get current and next vehicle positions
+            current_x = vehicle.x_block_pos
+            _, next_x = vehicle.update_pos(is_agent_asking=True)
+            if agent_x in [1,0,2 ,9,8, 7]:
+                if current_x in [1,0,2 ,9,8, 7]:
+                    x =1
+
+        # Calculate direct and wraparound distances
+            direct_distance = abs(agent_x - current_x)
+            current_wrap_distance = vehicle.BLOCK_WIDTH - direct_distance
+            # Use the shorter of the two possible distances
+            current_min_distance = min(direct_distance, current_wrap_distance)
+
+            next_distance = abs(agent_x - next_x)
+            next_wrapped_distance = vehicle.BLOCK_WIDTH - next_distance
+            next_min_distance = min(next_distance, next_wrapped_distance)
+            # Determine if vehicle is approaching the agent
+            is_approaching = next_min_distance < current_min_distance
+
+            #if distances <= 2:
+            #    is_approaching = True
+            #if vehicle.direction == 'right':
+            #    if next_x > current_x:  # Normal movement
+            #        if agent_x < current_x and agent_x < next_x:
+            #            is_approaching = True
+            #        is_approaching = (current_x < agent_x < next_x)
+            #    else:  # Wraparound case
+            #        is_approaching = (agent_x > current_x or agent_x < next_x)
+            #        # Special case: vehicle near right edge, agent near left
+            #        if current_x >= vehicle.BLOCK_WIDTH - 2 and agent_x <= 1:
+            #            is_approaching = True
+            #            distance = wrap_distance
+            #
+            #else:  # Moving left
+            #    if next_x < current_x:  # Normal movement
+            #        is_approaching = (next_x < agent_x < current_x)
+            #    else:  # Wraparound case
+            #        is_approaching = (agent_x < current_x or agent_x > next_x)
+            #        # Special case: vehicle near left edge, agent near right
+            #        if current_x <= 1 and agent_x >= vehicle.BLOCK_WIDTH - 2:
+            #            is_approaching = True
+            #            distance = wrap_distance
+            distances.append((current_min_distance, is_approaching))
         return distances if distances else [(0, False)]
