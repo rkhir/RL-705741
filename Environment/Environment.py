@@ -1,4 +1,4 @@
-from environment.World_Sprites import World_Sprites
+from Environment.World_Sprites import World_Sprites
 import numpy as np
 
 # Color Definitions

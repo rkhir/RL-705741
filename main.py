@@ -2,7 +2,7 @@ import pygame as pg
 from Agents.Player import Player
 from Agents.Tabular.QAgent import QAgent
 import json
-from environment.Environment import Highway_Environment
+from Environment.Environment import Highway_Environment
 from Games.Q_Agent_Trainer import train_agent
 import torch
 import numpy as np
