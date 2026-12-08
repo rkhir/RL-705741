@@ -2,7 +2,7 @@ import json
 import time
 import pygame as pg
 from Agents.PPO.ppoAgent import PpoAgent, MetricsVisualizer
-from environment.Environment import Highway_Environment
+from Environment.Environment import Highway_Environment
 import numpy as np
 import matplotlib.pyplot as plt
 from Games.Q_Agent_Trainer import drain_event_queue
